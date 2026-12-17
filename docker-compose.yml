@@ -1,0 +1,71 @@
+version: '3.9'
+
+services:
+
+  # ── PostgreSQL + PostGIS + pgRouting ──────────────────────
+  db:
+    image: pgrouting/pgrouting:16-3.6-3.4.2
+    container_name: esic_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER:     postgres
+      POSTGRES_PASSWORD: postgres_root_2024
+      POSTGRES_DB:       postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - esic_pgdata:/var/lib/postgresql/data
+      - ./database:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Backend API ────────────────────────────────────────────
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: esic_backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PORT:          4000
+      NODE_ENV:      production
+      DB_HOST:       db
+      DB_PORT:       5432
+      DB_NAME:       esic_campus_db
+      DB_USER:       esic_nav
+      DB_PASSWORD:   esic_nav_secure_2024
+      JWT_SECRET:    change_this_production_secret_min_32_chars
+      FRONTEND_URL:  http://localhost:3000
+    ports:
+      - "4000:4000"
+
+  # ── Frontend (React) ───────────────────────────────────────
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: esic_frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "3000:80"
+
+  # ── Driver Portal ──────────────────────────────────────────
+  driver-portal:
+    image: nginx:alpine
+    container_name: esic_driver_portal
+    restart: unless-stopped
+    volumes:
+      - ./driver-portal:/usr/share/nginx/html:ro
+    ports:
+      - "5000:80"
+
+volumes:
+  esic_pgdata:

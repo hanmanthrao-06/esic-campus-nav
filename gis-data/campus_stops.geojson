@@ -1,0 +1,18 @@
+{
+  "type": "FeatureCollection",
+  "name": "ESIC Campus Kalaburagi - Buggy Stops",
+  "crs": { "type": "name", "properties": { "name": "urn:ogc:def:crs:OGC:1.3:CRS84" } },
+  "features": [
+    { "type": "Feature", "properties": { "code": "BS01", "name": "Main Gate Stop",          "description": "Campus main entrance from Aroma Road" }, "geometry": { "type": "Point", "coordinates": [76.8200, 17.3272] } },
+    { "type": "Feature", "properties": { "code": "BS02", "name": "Hospital Main Entrance",  "description": "Drop-off at main hospital entrance"   }, "geometry": { "type": "Point", "coordinates": [76.8205, 17.3283] } },
+    { "type": "Feature", "properties": { "code": "BS03", "name": "Emergency Drop-off",      "description": "Emergency services dedicated stop"    }, "geometry": { "type": "Point", "coordinates": [76.8208, 17.3287] } },
+    { "type": "Feature", "properties": { "code": "BS04", "name": "OPD Block",               "description": "Outpatient department stop"            }, "geometry": { "type": "Point", "coordinates": [76.8202, 17.3286] } },
+    { "type": "Feature", "properties": { "code": "BS05", "name": "Medical College Gate",    "description": "ESIC Medical College entrance"        }, "geometry": { "type": "Point", "coordinates": [76.8192, 17.3278] } },
+    { "type": "Feature", "properties": { "code": "BS06", "name": "Auditorium Stop",         "description": "ESIC International Auditorium"        }, "geometry": { "type": "Point", "coordinates": [76.8188, 17.3293] } },
+    { "type": "Feature", "properties": { "code": "BS07", "name": "Blood Bank Stop",         "description": "ESIC Blood Bank Gulbarga"             }, "geometry": { "type": "Point", "coordinates": [76.8208, 17.3284] } },
+    { "type": "Feature", "properties": { "code": "BS08", "name": "Residential Zone A",      "description": "Staff residential quarters NW"       }, "geometry": { "type": "Point", "coordinates": [76.8178, 17.3303] } },
+    { "type": "Feature", "properties": { "code": "BS09", "name": "Residential Zone B",      "description": "Staff residential quarters N"        }, "geometry": { "type": "Point", "coordinates": [76.8198, 17.3306] } },
+    { "type": "Feature", "properties": { "code": "BS10", "name": "Residential Zone C",      "description": "Staff residential quarters NE"       }, "geometry": { "type": "Point", "coordinates": [76.8215, 17.3306] } },
+    { "type": "Feature", "properties": { "code": "BS11", "name": "Sports Ground Stop",      "description": "Sports ground and tennis court"      }, "geometry": { "type": "Point", "coordinates": [76.8210, 17.3298] } }
+  ]
+}

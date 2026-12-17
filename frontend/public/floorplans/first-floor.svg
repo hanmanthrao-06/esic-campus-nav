@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 620" font-family="Inter,sans-serif">
+  <!-- ESIC Hospital Kalaburagi — First Floor Plan -->
+  <defs>
+    <filter id="sh"><feDropShadow dx="1" dy="2" stdDeviation="3" flood-opacity=".15"/></filter>
+  </defs>
+
+  <rect width="1000" height="620" fill="#F8FAFC" rx="8"/>
+  <path d="M 60 60 L 940 60 L 940 460 L 700 460 L 700 580 L 60 580 Z"
+        fill="#E2E8F0" stroke="#94A3B8" stroke-width="2.5"/>
+
+  <!-- SURGERY — large central block -->
+  <rect x="280" y="100" width="300" height="200" rx="6" fill="#FFF7ED" stroke="#D97706" stroke-width="2.5" filter="url(#sh)"/>
+  <text x="430" y="175" text-anchor="middle" font-size="16" font-weight="700" fill="#B45309">🔪 Surgery</text>
+  <text x="430" y="197" text-anchor="middle" font-size="11" fill="#D97706">Operating Theatres 1–4</text>
+  <!-- OT room subdivisions -->
+  <line x1="430" y1="100" x2="430" y2="300" stroke="#FDE68A" stroke-width="1.5"/>
+  <line x1="280" y1="200" x2="580" y2="200" stroke="#FDE68A" stroke-width="1.5"/>
+  <text x="355" y="155" text-anchor="middle" font-size="11" fill="#92400E">OT 1</text>
+  <text x="505" y="155" text-anchor="middle" font-size="11" fill="#92400E">OT 2</text>
+  <text x="355" y="255" text-anchor="middle" font-size="11" fill="#92400E">OT 3</text>
+  <text x="505" y="255" text-anchor="middle" font-size="11" fill="#92400E">OT 4</text>
+  <!-- Sterile zone indicator -->
+  <rect x="285" y="105" width="290" height="20" rx="3" fill="#FEF3C7"/>
+  <text x="430" y="119" text-anchor="middle" font-size="9" fill="#92400E">⚠ STERILE ZONE — Authorised Entry Only</text>
+
+  <!-- SURGICAL ICU -->
+  <rect x="600" y="100" width="310" height="160" rx="6" fill="#FEE2E2" stroke="#DC2626" stroke-width="2" filter="url(#sh)"/>
+  <text x="755" y="160" text-anchor="middle" font-size="14" font-weight="700" fill="#DC2626">🏥 Surgical ICU</text>
+  <text x="755" y="180" text-anchor="middle" font-size="10" fill="#EF4444">Post-Op · Critical Care</text>
+  <!-- Bed indicators -->
+  <rect x="615" y="195" width="55" height="40" rx="3" fill="#FECACA" stroke="#DC2626"/>
+  <text x="643" y="218" text-anchor="middle" font-size="9" fill="#991B1B">Bed 1</text>
+  <rect x="678" y="195" width="55" height="40" rx="3" fill="#FECACA" stroke="#DC2626"/>
+  <text x="706" y="218" text-anchor="middle" font-size="9" fill="#991B1B">Bed 2</text>
+  <rect x="741" y="195" width="55" height="40" rx="3" fill="#FECACA" stroke="#DC2626"/>
+  <text x="769" y="218" text-anchor="middle" font-size="9" fill="#991B1B">Bed 3</text>
+  <rect x="804" y="195" width="55" height="40" rx="3" fill="#FECACA" stroke="#DC2626"/>
+  <text x="832" y="218" text-anchor="middle" font-size="9" fill="#991B1B">Bed 4</text>
+
+  <!-- ANTE PARTUM -->
+  <rect x="80" y="100" width="180" height="160" rx="6" fill="#FDF2F8" stroke="#EC4899" stroke-width="2" filter="url(#sh)"/>
+  <text x="170" y="160" text-anchor="middle" font-size="13" font-weight="700" fill="#BE185D">🤰 Ante Partum</text>
+  <text x="170" y="180" text-anchor="middle" font-size="10" fill="#EC4899">Pre-Natal Care</text>
+  <text x="170" y="198" text-anchor="middle" font-size="9" fill="#9D174D">Monitoring · Consultation</text>
+
+  <!-- OPD CLINIC 3 -->
+  <rect x="80" y="310" width="260" height="130" rx="6" fill="#EFF6FF" stroke="#3B82F6" stroke-width="2" filter="url(#sh)"/>
+  <text x="210" y="360" text-anchor="middle" font-size="13" font-weight="700" fill="#1D4ED8">🏥 OPD Clinic 3</text>
+  <text x="210" y="380" text-anchor="middle" font-size="10" fill="#3B82F6">Surgical OPD</text>
+  <text x="210" y="398" text-anchor="middle" font-size="9" fill="#1E40AF">Post-Op Follow-Up</text>
+  <!-- Consultation room dividers -->
+  <line x1="210" y1="310" x2="210" y2="440" stroke="#BFDBFE" stroke-width="1.5"/>
+  <text x="145" y="420" text-anchor="middle" font-size="9" fill="#1D4ED8">Room A</text>
+  <text x="275" y="420" text-anchor="middle" font-size="9" fill="#1D4ED8">Room B</text>
+
+  <!-- GI & UROLOGY -->
+  <rect x="600" y="310" width="310" height="130" rx="6" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2" filter="url(#sh)"/>
+  <text x="755" y="358" text-anchor="middle" font-size="13" font-weight="700" fill="#6D28D9">🫀 GI &amp; Urology</text>
+  <text x="755" y="378" text-anchor="middle" font-size="10" fill="#7C3AED">Gastro · Urology OPD</text>
+  <line x1="755" y1="310" x2="755" y2="440" stroke="#DDD6FE" stroke-width="1.5"/>
+  <text x="677" y="420" text-anchor="middle" font-size="9" fill="#6D28D9">GI</text>
+  <text x="833" y="420" text-anchor="middle" font-size="9" fill="#6D28D9">Urology</text>
+
+  <!-- SCRUB ROOM / PRE-OP -->
+  <rect x="360" y="310" width="220" height="80" rx="4" fill="#ECFDF5" stroke="#059669" stroke-width="1.5"/>
+  <text x="470" y="343" text-anchor="middle" font-size="11" font-weight="700" fill="#065F46">🧼 Pre-Op / Scrub Room</text>
+  <text x="470" y="360" text-anchor="middle" font-size="9" fill="#059669">Hand Hygiene · Patient Prep</text>
+
+  <!-- RECOVERY -->
+  <rect x="360" y="400" width="220" height="80" rx="4" fill="#FFF1F2" stroke="#F43F5E" stroke-width="1.5"/>
+  <text x="470" y="434" text-anchor="middle" font-size="11" font-weight="700" fill="#BE123C">🛏 Recovery Room</text>
+  <text x="470" y="452" text-anchor="middle" font-size="9" fill="#F43F5E">Post-Anaesthesia Care</text>
+
+  <!-- Corridor -->
+  <rect x="80" y="265" width="860" height="38" rx="0" fill="#E0E7FF" opacity=".6"/>
+  <text x="500" y="289" text-anchor="middle" font-size="10" fill="#4338CA">— — — — MAIN CORRIDOR — — — —</text>
+
+  <!-- Elevators -->
+  <rect x="460" y="490" width="38" height="38" rx="4" fill="#6366F1" stroke="#4338CA"/>
+  <text x="479" y="512" text-anchor="middle" font-size="13" fill="white">🛗</text>
+  <text x="479" y="524" text-anchor="middle" font-size="8" fill="white">Lift</text>
+  <rect x="505" y="490" width="38" height="38" rx="4" fill="#8B5CF6"/>
+  <text x="524" y="512" text-anchor="middle" font-size="13" fill="white">🪜</text>
+  <text x="524" y="524" text-anchor="middle" font-size="8" fill="white">Stair</text>
+
+  <!-- Accessibility -->
+  <circle cx="75" cy="310" r="9" fill="#0EA5E9"/>
+  <text x="75" y="314" text-anchor="middle" font-size="9" fill="white">♿</text>
+
+  <!-- Floor label -->
+  <rect x="60" y="554" width="200" height="28" rx="6" fill="#1E293B"/>
+  <text x="160" y="573" text-anchor="middle" font-size="12" font-weight="700" fill="white">FIRST FLOOR</text>
+  <text x="860" y="573" text-anchor="end" font-size="10" fill="#94A3B8">ESIC Hospital Kalaburagi</text>
+</svg>

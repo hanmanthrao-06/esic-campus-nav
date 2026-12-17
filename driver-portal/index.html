@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ESIC E-Buggy Driver Portal</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', sans-serif; background: #0F172A; color: #F1F5F9; min-height: 100vh; }
+
+    header {
+      background: #1E3A5F; padding: 1rem 1.5rem;
+      display: flex; align-items: center; gap: 12px;
+      border-bottom: 2px solid #1E40AF;
+    }
+    header h1 { font-size: 1.1rem; font-weight: 700; }
+    header p  { font-size: 0.75rem; color: #94A3B8; }
+
+    .container { max-width: 480px; margin: 0 auto; padding: 1.5rem; }
+
+    .card {
+      background: #1E293B; border-radius: 12px; padding: 1.25rem;
+      margin-bottom: 1rem; border: 1px solid #334155;
+    }
+    .card h2 { font-size: 0.9rem; font-weight: 700; color: #94A3B8; margin-bottom: 1rem; text-transform: uppercase; letter-spacing: .05em; }
+
+    label { display: block; font-size: 0.8rem; color: #94A3B8; margin-bottom: 4px; }
+    input, select {
+      width: 100%; padding: 10px 12px; background: #0F172A;
+      border: 1px solid #334155; border-radius: 8px; color: #F1F5F9;
+      font-size: 0.875rem; margin-bottom: 12px; outline: none;
+    }
+    input:focus, select:focus { border-color: #3B82F6; }
+
+    .btn {
+      width: 100%; padding: 12px; border: none; border-radius: 8px;
+      font-weight: 700; font-size: 0.95rem; cursor: pointer; transition: opacity .15s;
+    }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+    .btn-primary  { background: #1E40AF; color: #fff; }
+    .btn-success  { background: #16A34A; color: #fff; }
+    .btn-danger   { background: #DC2626; color: #fff; }
+
+    .status-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+    .connected    { background: #16A34A; }
+    .disconnected { background: #DC2626; }
+
+    .log {
+      background: #0F172A; border-radius: 8px; padding: 10px;
+      font-size: 0.75rem; color: #64748B; height: 140px;
+      overflow-y: auto; font-family: monospace; border: 1px solid #1E293B;
+    }
+    .log .info  { color: #38BDF8; }
+    .log .ok    { color: #4ADE80; }
+    .log .warn  { color: #FACC15; }
+    .log .err   { color: #F87171; }
+
+    .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .stat-box  { background: #0F172A; border-radius: 8px; padding: 10px; text-align: center; }
+    .stat-val  { font-size: 1.5rem; font-weight: 800; color: #3B82F6; }
+    .stat-lbl  { font-size: 0.7rem; color: #64748B; }
+
+    .booking-item {
+      background: #0F172A; border-radius: 8px; padding: 10px 12px;
+      margin-bottom: 8px; border-left: 3px solid #3B82F6; font-size: 0.82rem;
+    }
+    .booking-item .route { font-weight: 700; color: #F1F5F9; }
+    .booking-item .meta  { color: #64748B; margin-top: 2px; }
+
+    .btn-row { display: flex; gap: 8px; }
+    .btn-row .btn { width: auto; flex: 1; padding: 8px; font-size: 0.8rem; }
+
+    @media (max-width: 480px) { .container { padding: 1rem; } }
+  </style>
+</head>
+<body>
+
+<header>
+  <span style="font-size: 2rem;">🚌</span>
+  <div>
+    <h1>ESIC E-Buggy Driver Portal</h1>
+    <p>Kalaburagi Campus · Live Telemetry</p>
+  </div>
+  <div style="margin-left:auto; display:flex; align-items:center; font-size:.8rem;">
+    <span class="status-dot disconnected" id="wsDot"></span>
+    <span id="wsStatus">Disconnected</span>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- Connect -->
+  <div class="card">
+    <h2>🔑 Driver Login</h2>
+    <label>Buggy ID</label>
+    <select id="buggyId">
+      <option value="1">ESIC-BUG-01 · Raju Kumar</option>
+      <option value="2">ESIC-BUG-02 · Suresh Patil</option>
+      <option value="3">ESIC-BUG-03 · Mahesh Reddy</option>
+      <option value="4">ESIC-BUG-04 · Vinod Sharma</option>
+    </select>
+    <label>Server URL</label>
+    <input id="serverUrl" value="ws://localhost:4000/ws" />
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="connect()">Connect</button>
+      <button class="btn btn-danger"  onclick="disconnect()">Disconnect</button>
+    </div>
+  </div>
+
+  <!-- Live Stats -->
+  <div class="card">
+    <h2>📊 Live Status</h2>
+    <div class="stat-grid">
+      <div class="stat-box"><div class="stat-val" id="statBattery">—</div><div class="stat-lbl">Battery %</div></div>
+      <div class="stat-box"><div class="stat-val" id="statSeats">—</div><div class="stat-lbl">Avail. Seats</div></div>
+      <div class="stat-box"><div class="stat-val" id="statSpeed">—</div><div class="stat-lbl">Speed km/h</div></div>
+      <div class="stat-box"><div class="stat-val" id="statSent">0</div><div class="stat-lbl">Updates Sent</div></div>
+    </div>
+  </div>
+
+  <!-- Telemetry Controls -->
+  <div class="card">
+    <h2>📡 Telemetry</h2>
+    <label>Battery %</label>
+    <input type="range" id="battery" min="0" max="100" value="85" oninput="document.getElementById('batVal').textContent=this.value+'%'" />
+    <span id="batVal" style="font-size:.8rem; color:#94A3B8;">85%</span>
+
+    <label style="margin-top:10px;">Available Seats</label>
+    <select id="seats">
+      <option value="6">6</option><option value="5">5</option><option value="4">4</option>
+      <option value="3">3</option><option value="2">2</option><option value="1">1</option><option value="0">0 (Full)</option>
+    </select>
+
+    <label>Status</label>
+    <select id="driverStatus">
+      <option value="idle">Idle</option>
+      <option value="en_route">En Route</option>
+      <option value="charging">Charging</option>
+    </select>
+
+    <label>Current Stop</label>
+    <select id="currentStop">
+      <option value="">-- None --</option>
+      <option value="1">BS01 · Main Gate Stop</option>
+      <option value="2">BS02 · Hospital Main Entrance</option>
+      <option value="3">BS03 · Emergency Drop-off</option>
+      <option value="4">BS04 · OPD Block</option>
+      <option value="5">BS05 · Medical College Gate</option>
+      <option value="6">BS06 · Auditorium Stop</option>
+      <option value="7">BS07 · Blood Bank Stop</option>
+      <option value="8">BS08 · Residential Zone A</option>
+      <option value="9">BS09 · Residential Zone B</option>
+      <option value="10">BS10 · Residential Zone C</option>
+      <option value="11">BS11 · Sports Ground Stop</option>
+    </select>
+
+    <div class="btn-row" style="margin-top:4px;">
+      <button class="btn btn-success" id="startSimBtn" onclick="startSim()">▶ Start Auto-Send</button>
+      <button class="btn btn-danger"  id="stopSimBtn"  onclick="stopSim()" disabled>■ Stop</button>
+    </div>
+  </div>
+
+  <!-- GPS Simulator -->
+  <div class="card">
+    <h2>🗺️ GPS Simulator</h2>
+    <p style="font-size:.78rem; color:#94A3B8; margin-bottom:10px;">
+      Simulates buggy driving along Route A (Main Loop)
+    </p>
+    <button class="btn btn-primary" onclick="startGpsSim()">🚌 Simulate Route A Drive</button>
+  </div>
+
+  <!-- Active Bookings -->
+  <div class="card">
+    <h2>📋 Active Bookings</h2>
+    <div id="bookingsList"><p style="color:#64748B; font-size:.8rem;">No active bookings</p></div>
+    <button class="btn btn-primary" style="margin-top:10px; padding:8px;" onclick="loadBookings()">🔄 Refresh Bookings</button>
+  </div>
+
+  <!-- Log -->
+  <div class="card">
+    <h2>🖥️ Activity Log</h2>
+    <div class="log" id="logBox"></div>
+  </div>
+
+</div>
+
+<script>
+  let ws = null;
+  let simInterval = null;
+  let sentCount = 0;
+
+  // Route A GPS waypoints (approximate ESIC campus, lat/lng)
+  const ROUTE_A = [
+    [17.3272, 76.8200], [17.3276, 76.8202], [17.3280, 76.8203],
+    [17.3283, 76.8205], [17.3286, 76.8205], [17.3290, 76.8205],
+    [17.3295, 76.8200], [17.3300, 76.8198], [17.3305, 76.8198],
+    [17.3306, 76.8205], [17.3306, 76.8215], [17.3303, 76.8220],
+    [17.3300, 76.8215], [17.3295, 76.8208], [17.3290, 76.8205],
+    [17.3283, 76.8205], [17.3278, 76.8200], [17.3272, 76.8200],
+  ];
+
+  function log(msg, type = 'info') {
+    const box = document.getElementById('logBox');
+    const ts  = new Date().toLocaleTimeString();
+    box.innerHTML += `<div class="${type}">[${ts}] ${msg}</div>`;
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function setWsStatus(connected) {
+    document.getElementById('wsDot').className   = 'status-dot ' + (connected ? 'connected' : 'disconnected');
+    document.getElementById('wsStatus').textContent = connected ? 'Connected' : 'Disconnected';
+  }
+
+  function connect() {
+    const url = document.getElementById('serverUrl').value;
+    if (ws) ws.close();
+    ws = new WebSocket(url);
+
+    ws.onopen  = () => { setWsStatus(true); log('Connected to ' + url, 'ok'); };
+    ws.onclose = () => { setWsStatus(false); log('Disconnected', 'warn'); stopSim(); };
+    ws.onerror = () => { log('WebSocket error', 'err'); };
+    ws.onmessage = (e) => {
+      const msg = JSON.parse(e.data);
+      if (msg.type === 'NEW_BOOKING') log(`📋 New booking: ${msg.pickup} → ${msg.dropoff}`, 'info');
+      if (msg.type === 'BOOKING_STATUS_UPDATE') log(`✅ Booking ${msg.booking_id.slice(0,8)} → ${msg.status}`, 'ok');
+    };
+  }
+
+  function disconnect() {
+    if (ws) { ws.close(); ws = null; }
+    stopSim();
+  }
+
+  function sendTelemetry(lat, lng, speed = 0) {
+    if (!ws || ws.readyState !== 1) { log('Not connected', 'err'); return; }
+
+    const payload = {
+      type:            'DRIVER_TELEMETRY',
+      buggy_id:        parseInt(document.getElementById('buggyId').value),
+      lat:             lat || 17.3290,
+      lng:             lng || 76.8200,
+      battery_pct:     parseInt(document.getElementById('battery').value),
+      available_seats: parseInt(document.getElementById('seats').value),
+      status:          document.getElementById('driverStatus').value,
+      current_stop_id: document.getElementById('currentStop').value || null,
+      speed_kmh:       speed,
+    };
+
+    ws.send(JSON.stringify(payload));
+    sentCount++;
+    document.getElementById('statSent').textContent    = sentCount;
+    document.getElementById('statBattery').textContent = payload.battery_pct + '%';
+    document.getElementById('statSeats').textContent   = payload.available_seats;
+    document.getElementById('statSpeed').textContent   = speed.toFixed(1);
+  }
+
+  function startSim() {
+    if (!ws || ws.readyState !== 1) { log('Connect first!', 'warn'); return; }
+    document.getElementById('startSimBtn').disabled = true;
+    document.getElementById('stopSimBtn').disabled  = false;
+    log('Auto-send started (every 5s)', 'ok');
+    sendTelemetry();
+    simInterval = setInterval(() => sendTelemetry(), 5000);
+  }
+
+  function stopSim() {
+    clearInterval(simInterval); simInterval = null;
+    document.getElementById('startSimBtn').disabled = false;
+    document.getElementById('stopSimBtn').disabled  = true;
+    log('Auto-send stopped', 'warn');
+  }
+
+  let gpsSim = null;
+  let routeIdx = 0;
+
+  function startGpsSim() {
+    if (!ws || ws.readyState !== 1) { log('Connect first!', 'warn'); return; }
+    if (gpsSim) { clearInterval(gpsSim); routeIdx = 0; }
+    log('GPS simulation started — Route A', 'ok');
+    document.getElementById('driverStatus').value = 'en_route';
+
+    gpsSim = setInterval(() => {
+      if (routeIdx >= ROUTE_A.length) {
+        clearInterval(gpsSim);
+        log('Route A complete', 'ok');
+        document.getElementById('driverStatus').value = 'idle';
+        sendTelemetry(ROUTE_A[0][0], ROUTE_A[0][1], 0);
+        return;
+      }
+      const [lat, lng] = ROUTE_A[routeIdx];
+      const speed = 15 + Math.random() * 5; // 15-20 km/h
+      sendTelemetry(lat, lng, speed);
+      log(`GPS → [${lat.toFixed(4)}, ${lng.toFixed(4)}] ${speed.toFixed(1)} km/h`, 'info');
+      routeIdx++;
+    }, 3000);
+  }
+
+  async function loadBookings() {
+    const buggyId = document.getElementById('buggyId').value;
+    try {
+      const r = await fetch(`/api/booking/driver/${buggyId}`);
+      const data = await r.json();
+      const box = document.getElementById('bookingsList');
+      if (!data.length) { box.innerHTML = '<p style="color:#64748B;font-size:.8rem;">No active bookings</p>'; return; }
+      box.innerHTML = data.map(b => `
+        <div class="booking-item">
+          <div class="route">${b.pickup_stop} → ${b.dropoff_stop}</div>
+          <div class="meta">👥 ${b.passenger_count} pax · ${b.status} · ${new Date(b.created_at).toLocaleTimeString()}</div>
+        </div>
+      `).join('');
+    } catch { log('Failed to load bookings', 'err'); }
+  }
+
+  // Auto-connect on load
+  window.onload = () => { log('Driver portal ready', 'ok'); };
+</script>
+</body>
+</html>
