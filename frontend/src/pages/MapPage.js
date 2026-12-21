@@ -120,16 +120,25 @@ export default function MapPage() {
   // Load buggies + WS
   useEffect(() => {
     api.get('/buggy/live').then(r => setBuggies(r.data)).catch(() => {});
-    const ws = new WebSocket(`ws://${window.location.hostname}:4000/ws`);
-    wsRef.current = ws;
-    ws.onmessage = e => {
-      try {
-        const msg = JSON.parse(e.data);
-        if (msg.type === 'BUGGY_UPDATE')
-          setBuggies(p => p.map(b => b.id === msg.buggy_id ? { ...b, ...msg } : b));
-      } catch {}
-    };
-    return () => ws.close();
+
+    // Safe WebSocket — works on both http (dev) and https (production)
+    try {
+      const wsProto = window.location.protocol === 'https:' ? 'wss' : 'ws';
+      const wsHost  = process.env.REACT_APP_API_URL
+        ? process.env.REACT_APP_API_URL.replace(/^https?:\/\//, '')
+        : `${window.location.hostname}:4000`;
+      const ws = new WebSocket(`${wsProto}://${wsHost}/ws`);
+      wsRef.current = ws;
+      ws.onmessage = e => {
+        try {
+          const msg = JSON.parse(e.data);
+          if (msg.type === 'BUGGY_UPDATE')
+            setBuggies(p => p.map(b => b.id === msg.buggy_id ? { ...b, ...msg } : b));
+        } catch {}
+      };
+      ws.onerror = () => {}; // silent — map still works without live updates
+      return () => ws.close();
+    } catch {}
   }, []);
 
   // GPS live tracking

@@ -112,17 +112,24 @@ export default function DriverPage() {
       }
     }).catch(() => {});
 
-    const ws = new WebSocket(`ws://${window.location.hostname}:4000/ws`);
-    wsRef.current = ws;
-    ws.onopen    = () => setWsOk(true);
-    ws.onclose   = () => setWsOk(false);
-    ws.onmessage = e => {
-      try {
-        const msg = JSON.parse(e.data);
-        if (msg.type === 'NEW_BOOKING') loadBookings(buggy?.id);
-      } catch {}
-    };
-    return () => ws.close();
+    try {
+      const wsProto = window.location.protocol === 'https:' ? 'wss' : 'ws';
+      const wsHost  = process.env.REACT_APP_API_URL
+        ? process.env.REACT_APP_API_URL.replace(/^https?:\/\//, '')
+        : `${window.location.hostname}:4000`;
+      const ws = new WebSocket(`${wsProto}://${wsHost}/ws`);
+      wsRef.current = ws;
+      ws.onopen    = () => setWsOk(true);
+      ws.onclose   = () => setWsOk(false);
+      ws.onmessage = e => {
+        try {
+          const msg = JSON.parse(e.data);
+          if (msg.type === 'NEW_BOOKING') loadBookings(buggy?.id);
+        } catch {}
+      };
+      ws.onerror = () => setWsOk(false);
+      return () => ws.close();
+    } catch { setWsOk(false); }
   }, []);
 
   function loadBookings(id) {
