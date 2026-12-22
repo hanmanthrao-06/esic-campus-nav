@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import api from '../services/api';
+import useIsMobile from '../hooks/useIsMobile';
 
 const TABS = [
   { key:'fleet',    label:'Fleet Management' },
@@ -36,6 +37,7 @@ export default function AdminPage() {
   const [buggies, setBuggies] = useState([]);
   const [stops,   setStops]   = useState([]);
   const [loading, setLoading] = useState(false);
+  const isMobile = useIsMobile();
 
   useEffect(() => { load(); }, []);
 
@@ -57,10 +59,10 @@ export default function AdminPage() {
   const freeSeats = buggies.reduce((s, b) => s + b.available_seats, 0);
 
   return (
-    <div style={{ maxWidth:1200, margin:'0 auto', padding:'1.5rem 1.5rem 2.5rem' }}>
+    <div style={{ maxWidth:1200, margin:'0 auto', padding: isMobile ? '1rem 0.75rem 2rem' : '1.5rem 1.5rem 2.5rem' }}>
 
       {/* Page header */}
-      <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:'1.5rem', paddingBottom:'1rem', borderBottom:'1px solid var(--border)' }}>
+      <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:'1.25rem', paddingBottom:'0.9rem', borderBottom:'1px solid var(--border)', flexWrap:'wrap', gap:10 }}>
         <div>
           <div style={{ fontSize:'0.72rem', color:'var(--text-muted)', fontWeight:600, textTransform:'uppercase', letterSpacing:'.08em', marginBottom:4 }}>Administration</div>
           <h1 style={{ fontWeight:800, fontSize:'1.5rem' }}>Admin Dashboard</h1>
@@ -72,7 +74,7 @@ export default function AdminPage() {
       </div>
 
       {/* KPI strip */}
-      <div style={{ display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:12, marginBottom:'1.5rem' }}>
+      <div style={{ display:'grid', gridTemplateColumns: isMobile ? 'repeat(2,1fr)' : 'repeat(4,1fr)', gap:10, marginBottom:'1.25rem' }}>
         {[
           { label:'Total Buggies',    val:buggies.length, color:'var(--esic-blue)',  icon:'🚌' },
           { label:'Available Now',    val:avail,          color:'#15803D',           icon:'✅' },
@@ -92,11 +94,11 @@ export default function AdminPage() {
       </div>
 
       {/* Tabs */}
-      <div style={{ display:'flex', gap:0, borderBottom:'2px solid var(--border)', marginBottom:'1.25rem' }}>
+      <div style={{ display:'flex', gap:0, borderBottom:'2px solid var(--border)', marginBottom:'1.1rem', overflowX:'auto' }}>
         {TABS.map(t => (
           <button key={t.key} onClick={() => setTab(t.key)} style={{
-            padding:'10px 20px', border:'none', background:'none', cursor:'pointer',
-            fontWeight: tab===t.key?800:500, fontSize:'0.84rem',
+            padding: isMobile ? '8px 12px' : '10px 20px', border:'none', background:'none', cursor:'pointer',
+            fontWeight: tab===t.key?800:500, fontSize: isMobile ? '0.78rem' : '0.84rem', whiteSpace:'nowrap',
             color: tab===t.key?'var(--esic-blue)':'var(--text-muted)',
             borderBottom: tab===t.key?'2px solid var(--esic-blue)':'2px solid transparent',
             marginBottom:-2, transition:'all .15s',
@@ -207,11 +209,12 @@ export default function AdminPage() {
             <div style={{ fontWeight:800, fontSize:'0.88rem' }}>System User Accounts</div>
             <div style={{ fontSize:'0.71rem', color:'var(--text-muted)', marginTop:1 }}>Pre-seeded demo accounts for testing each role</div>
           </div>
+          <div style={{ overflowX:'auto' }}>
           <table style={{ width:'100%', borderCollapse:'collapse', fontSize:'0.84rem' }}>
             <thead>
               <tr style={{ background:'var(--surface-2)', borderBottom:'1px solid var(--border)' }}>
                 {['Full Name','Email Address','Role','Demo Password','Access Level'].map(h => (
-                  <th key={h} style={{ padding:'10px 16px', textAlign:'left', fontWeight:700, color:'var(--text-muted)', fontSize:'0.72rem', textTransform:'uppercase', letterSpacing:'.05em' }}>{h}</th>
+                  <th key={h} style={{ padding:'10px 16px', textAlign:'left', fontWeight:700, color:'var(--text-muted)', fontSize:'0.72rem', textTransform:'uppercase', letterSpacing:'.05em', whiteSpace:'nowrap' }}>{h}</th>
                 ))}
               </tr>
             </thead>
@@ -233,6 +236,7 @@ export default function AdminPage() {
               })}
             </tbody>
           </table>
+          </div>
           <div style={{ padding:'12px 18px', background:'var(--surface-2)', borderTop:'1px solid var(--border)', fontSize:'0.74rem', color:'var(--text-muted)' }}>
             Note: These are demo credentials. In production, use strong unique passwords and enforce multi-factor authentication.
           </div>

@@ -3,6 +3,7 @@ import { MapContainer, ImageOverlay, Polyline, Marker, Tooltip, useMap } from 'r
 import L from 'leaflet';
 import { useSearchParams } from 'react-router-dom';
 import api from '../services/api';
+import useIsMobile from '../hooks/useIsMobile';
 import {
   CAMPUS_CENTER, CAMPUS_BOUNDS, CAMPUS_DEPARTMENTS,
   CAMPUS_STOPS, CAMPUS_ROADS, CAMPUS_ROUTES, CAT_COLOR
@@ -87,6 +88,8 @@ function buildSteps(from, to) {
 export default function MapPage() {
   const [sp] = useSearchParams();
   const initQ = sp.get('q') || '';
+  const isMobile = useIsMobile();
+  const [panelOpen, setPanelOpen] = useState(false); // mobile bottom panel
 
   const [search, setSearch]     = useState('');
   const [results, setResults]   = useState([]);
@@ -192,63 +195,110 @@ export default function MapPage() {
   const stopI  = stopIcon();
 
   return (
-    <div style={{ display:'flex', height:'calc(100vh - 115px)' }}>
+    <div style={{ display:'flex', flexDirection: isMobile ? 'column' : 'row', height: isMobile ? 'auto' : 'calc(100vh - 115px)' }}>
 
-      {/* ═══ SIDEBAR ═══════════════════════════════════════════════════════ */}
-      <aside style={{ width:286, background:'#fff', borderRight:'1px solid var(--border)', display:'flex', flexDirection:'column', flexShrink:0, overflow:'hidden' }}>
+      {/* ═══ SIDEBAR (desktop) / TOP BAR (mobile) ═══ */}
+      <aside style={isMobile ? {
+        width:'100%', background:'#fff', borderBottom:'1px solid var(--border)',
+        display:'flex', flexDirection:'column', maxHeight: panelOpen ? '60vh' : 'auto',
+        overflow: panelOpen ? 'hidden' : 'visible', position:'relative', zIndex:500,
+      } : {
+        width:286, background:'#fff', borderRight:'1px solid var(--border)',
+        display:'flex', flexDirection:'column', flexShrink:0, overflow:'hidden',
+      }}>
 
         {/* Sidebar header */}
-        <div style={{ padding:'12px 14px', background:'var(--esic-blue)', color:'#fff' }}>
-          <div style={{ fontWeight:800, fontSize:'0.9rem' }}>Campus Map</div>
-          <div style={{ fontSize:'0.68rem', opacity:.8, marginTop:1 }}>ESIC Medical College & Hospital, Kalaburagi</div>
+        <div style={{ padding:'10px 14px', background:'var(--esic-blue)', color:'#fff', display:'flex', justifyContent:'space-between', alignItems:'center' }}>
+          <div>
+            <div style={{ fontWeight:800, fontSize:'0.88rem' }}>Campus Map</div>
+            {!isMobile && <div style={{ fontSize:'0.65rem', opacity:.8, marginTop:1 }}>ESIC Medical College & Hospital, Kalaburagi</div>}
+          </div>
+          {isMobile && (
+            <button onClick={() => setPanelOpen(o => !o)} style={{ background:'rgba(255,255,255,.2)', border:'none', color:'#fff', borderRadius:6, padding:'4px 10px', fontSize:'0.75rem', fontWeight:700, cursor:'pointer' }}>
+              {panelOpen ? '▲ Less' : '▼ Search & Route'}
+            </button>
+          )}
         </div>
 
-        {/* Search */}
-        <div style={{ padding:'10px', borderBottom:'1px solid var(--border)', position:'relative' }}>
-          {pickFor && (
-            <div style={{ background:'#FEF3C7', border:'1px solid #FDE68A', borderRadius:6, padding:'6px 10px', marginBottom:7, fontSize:'0.75rem', color:'#92400E', fontWeight:700, display:'flex', justifyContent:'space-between' }}>
-              <span>🖱 Click dept to set as {pickFor === 'from' ? 'FROM' : 'TO'}</span>
-              <button onClick={() => setPickFor(null)} style={{ background:'none', border:'none', color:'#B45309', cursor:'pointer', fontWeight:800 }}>✕</button>
+        {/* Mobile search bar always visible */}
+        {isMobile && (
+          <div style={{ padding:'8px 10px', borderBottom:'1px solid var(--border)', position:'relative' }}>
+            <div style={{ position:'relative' }}>
+              <span style={{ position:'absolute', left:9, top:'50%', transform:'translateY(-50%)', fontSize:13, color:'var(--text-muted)' }}>🔍</span>
+              <input value={search} onChange={e => setSearch(e.target.value)}
+                placeholder="Search departments…"
+                style={{ width:'100%', padding:'10px 28px', border:'1.5px solid var(--border)', borderRadius:7, fontSize:'16px', outline:'none', background:'var(--surface-2)' }}
+              />
+              {search && <button onClick={() => { setSearch(''); setResults([]); setSelected(null); }} style={{ position:'absolute', right:8, top:'50%', transform:'translateY(-50%)', background:'none', border:'none', color:'var(--text-muted)', cursor:'pointer', fontSize:16 }}>✕</button>}
             </div>
-          )}
-          <div style={{ position:'relative' }}>
-            <span style={{ position:'absolute', left:9, top:'50%', transform:'translateY(-50%)', fontSize:13, color:'var(--text-muted)' }}>🔍</span>
-            <input value={search} onChange={e => setSearch(e.target.value)}
-              placeholder="Search departments, wards…"
-              style={{ width:'100%', padding:'9px 28px', border:'1.5px solid var(--border)', borderRadius:7, fontSize:'0.84rem', outline:'none', background:'var(--surface-2)' }}
-            />
-            {search && <button onClick={() => { setSearch(''); setResults([]); setSelected(null); }} style={{ position:'absolute', right:8, top:'50%', transform:'translateY(-50%)', background:'none', border:'none', color:'var(--text-muted)', cursor:'pointer', fontSize:16 }}>✕</button>}
+            {results.length > 0 && (
+              <div style={{ position:'absolute', left:10, right:10, top:54, zIndex:9999, background:'#fff', border:'1px solid var(--border)', borderRadius:8, boxShadow:'var(--shadow-lg)', maxHeight:200, overflowY:'auto' }}>
+                {results.map(r => (
+                  <button key={r.code} onClick={() => selectDept(r)} style={{ display:'flex', alignItems:'center', gap:9, width:'100%', padding:'10px 12px', background:'none', border:'none', borderBottom:'1px solid var(--border)', cursor:'pointer', textAlign:'left' }}>
+                    <span style={{ width:9, height:9, borderRadius:'50%', background:CAT_COLOR[r.category]||'#888', flexShrink:0 }} />
+                    <div>
+                      <div style={{ fontSize:'0.9rem', fontWeight:600 }}>{r.name}</div>
+                      <div style={{ fontSize:'0.72rem', color:'var(--text-muted)' }}>{r.floor} · {r.category}</div>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
-          {results.length > 0 && (
-            <div style={{ position:'absolute', left:10, right:10, top: pickFor?102:56, zIndex:9999, background:'#fff', border:'1px solid var(--border)', borderRadius:8, boxShadow:'var(--shadow-lg)', maxHeight:220, overflowY:'auto' }}>
-              {results.map(r => (
-                <button key={r.code} onClick={() => selectDept(r)} style={{ display:'flex', alignItems:'center', gap:9, width:'100%', padding:'9px 12px', background:'none', border:'none', borderBottom:'1px solid var(--border)', cursor:'pointer', textAlign:'left' }}>
-                  <span style={{ width:9, height:9, borderRadius:'50%', background:CAT_COLOR[r.category]||'#888', flexShrink:0 }} />
-                  <div>
-                    <div style={{ fontSize:'0.84rem', fontWeight:600 }}>{r.name}</div>
-                    <div style={{ fontSize:'0.7rem', color:'var(--text-muted)' }}>{r.floor} · {r.category}</div>
-                  </div>
-                </button>
-              ))}
+        )}
+
+        {/* Collapsible panel content (mobile) or always-visible (desktop) */}
+        {(!isMobile || panelOpen) && (
+          <div style={isMobile ? { overflowY:'auto', flex:1 } : { display:'flex', flexDirection:'column', flex:1, overflow:'hidden' }}>
+
+        {/* Desktop search */}
+        {!isMobile && (
+          <div style={{ padding:'10px', borderBottom:'1px solid var(--border)', position:'relative' }}>
+            {pickFor && (
+              <div style={{ background:'#FEF3C7', border:'1px solid #FDE68A', borderRadius:6, padding:'6px 10px', marginBottom:7, fontSize:'0.75rem', color:'#92400E', fontWeight:700, display:'flex', justifyContent:'space-between' }}>
+                <span>🖱 Click dept to set as {pickFor==='from'?'FROM':'TO'}</span>
+                <button onClick={() => setPickFor(null)} style={{ background:'none', border:'none', color:'#B45309', cursor:'pointer', fontWeight:800 }}>✕</button>
+              </div>
+            )}
+            <div style={{ position:'relative' }}>
+              <span style={{ position:'absolute', left:9, top:'50%', transform:'translateY(-50%)', fontSize:13, color:'var(--text-muted)' }}>🔍</span>
+              <input value={search} onChange={e => setSearch(e.target.value)}
+                placeholder="Search departments, wards…"
+                style={{ width:'100%', padding:'9px 28px', border:'1.5px solid var(--border)', borderRadius:7, fontSize:'16px', outline:'none', background:'var(--surface-2)' }}
+              />
+              {search && <button onClick={() => { setSearch(''); setResults([]); setSelected(null); }} style={{ position:'absolute', right:8, top:'50%', transform:'translateY(-50%)', background:'none', border:'none', color:'var(--text-muted)', cursor:'pointer', fontSize:16 }}>✕</button>}
             </div>
-          )}
-        </div>
+            {results.length > 0 && (
+              <div style={{ position:'absolute', left:10, right:10, top: pickFor?102:56, zIndex:9999, background:'#fff', border:'1px solid var(--border)', borderRadius:8, boxShadow:'var(--shadow-lg)', maxHeight:220, overflowY:'auto' }}>
+                {results.map(r => (
+                  <button key={r.code} onClick={() => selectDept(r)} style={{ display:'flex', alignItems:'center', gap:9, width:'100%', padding:'9px 12px', background:'none', border:'none', borderBottom:'1px solid var(--border)', cursor:'pointer', textAlign:'left' }}>
+                    <span style={{ width:9, height:9, borderRadius:'50%', background:CAT_COLOR[r.category]||'#888', flexShrink:0 }} />
+                    <div>
+                      <div style={{ fontSize:'0.84rem', fontWeight:600 }}>{r.name}</div>
+                      <div style={{ fontSize:'0.7rem', color:'var(--text-muted)' }}>{r.floor} · {r.category}</div>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Route Planner */}
         <div style={{ padding:'10px 12px', borderBottom:'1px solid var(--border)', background:'var(--surface-2)' }}>
           <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:8 }}>
-            <span style={{ fontWeight:800, fontSize:'0.8rem', color:'var(--text-primary)' }}>Route Planner</span>
+            <span style={{ fontWeight:800, fontSize:'0.8rem' }}>Route Planner</span>
             {(fromDept||toDept) && <button onClick={clearRoute} style={{ background:'none', border:'none', color:'var(--danger)', fontSize:'0.72rem', fontWeight:700, cursor:'pointer' }}>Clear</button>}
           </div>
           <div style={{ display:'flex', flexDirection:'column', gap:6, marginBottom:8 }}>
-            <button onClick={() => { setPickFor('from'); setSearch(''); setResults([]); }} style={{ padding:'8px 10px', border:`1.5px solid ${fromDept?'#15803D':'var(--border)'}`, borderRadius:7, background: fromDept?'#F0FDF4':'#fff', textAlign:'left', fontSize:'0.8rem', cursor:'pointer', fontWeight: fromDept?700:400, color: fromDept?'#15803D':'var(--text-muted)' }}>
-              {fromDept ? `📍 ${fromDept.name}` : '📍 Select start location…'}
+            <button onClick={() => { setPickFor('from'); setSearch(''); setResults([]); if(isMobile) setPanelOpen(true); }} style={{ padding:'9px 10px', border:`1.5px solid ${fromDept?'#15803D':'var(--border)'}`, borderRadius:7, background: fromDept?'#F0FDF4':'#fff', textAlign:'left', fontSize:'0.82rem', cursor:'pointer', fontWeight: fromDept?700:400, color: fromDept?'#15803D':'var(--text-muted)' }}>
+              {fromDept ? `📍 ${fromDept.name}` : '📍 Select start…'}
             </button>
-            <button onClick={() => { setPickFor('to'); setSearch(''); setResults([]); }} style={{ padding:'8px 10px', border:`1.5px solid ${toDept?'#B45309':'var(--border)'}`, borderRadius:7, background: toDept?'#FFFBEB':'#fff', textAlign:'left', fontSize:'0.8rem', cursor:'pointer', fontWeight: toDept?700:400, color: toDept?'#B45309':'var(--text-muted)' }}>
+            <button onClick={() => { setPickFor('to'); setSearch(''); setResults([]); if(isMobile) setPanelOpen(true); }} style={{ padding:'9px 10px', border:`1.5px solid ${toDept?'#B45309':'var(--border)'}`, borderRadius:7, background: toDept?'#FFFBEB':'#fff', textAlign:'left', fontSize:'0.82rem', cursor:'pointer', fontWeight: toDept?700:400, color: toDept?'#B45309':'var(--text-muted)' }}>
               {toDept ? `🎯 ${toDept.name}` : '🎯 Select destination…'}
             </button>
           </div>
-          <button onClick={calcRoute} disabled={!fromDept||!toDept} style={{ width:'100%', padding:'9px', background: fromDept&&toDept?'var(--esic-blue)':'var(--border)', color: fromDept&&toDept?'#fff':'var(--text-muted)', border:'none', borderRadius:7, fontWeight:700, fontSize:'0.82rem', cursor: fromDept&&toDept?'pointer':'not-allowed' }}>
+          <button onClick={calcRoute} disabled={!fromDept||!toDept} style={{ width:'100%', padding:'10px', background: fromDept&&toDept?'var(--esic-blue)':'var(--border)', color: fromDept&&toDept?'#fff':'var(--text-muted)', border:'none', borderRadius:7, fontWeight:700, fontSize:'0.84rem', cursor: fromDept&&toDept?'pointer':'not-allowed' }}>
             Get Directions
           </button>
           {directions && (
@@ -274,77 +324,101 @@ export default function MapPage() {
         {/* GPS Button */}
         <div style={{ padding:'8px 12px', borderBottom:'1px solid var(--border)' }}>
           <button onClick={gpsStatus==='active'?stopGPS:startGPS} style={{
-            width:'100%', padding:'8px', border:`1.5px solid ${gpsStatus==='active'?'#15803D':gpsStatus==='error'?'var(--danger)':'var(--border)'}`,
+            width:'100%', padding:'9px', border:`1.5px solid ${gpsStatus==='active'?'#15803D':gpsStatus==='error'?'var(--danger)':'var(--border)'}`,
             borderRadius:7, background: gpsStatus==='active'?'#F0FDF4':gpsStatus==='error'?'#FEF2F2':'#fff',
             color: gpsStatus==='active'?'#15803D':gpsStatus==='error'?'var(--danger)':'var(--text-secondary)',
-            fontWeight:700, fontSize:'0.8rem', cursor:'pointer',
+            fontWeight:700, fontSize:'0.82rem', cursor:'pointer',
             display:'flex', alignItems:'center', justifyContent:'center', gap:7,
           }}>
             {gpsStatus==='loading'?'📡 Getting location…':
              gpsStatus==='active'  ?'🟢 GPS Active — Click to stop':
-             gpsStatus==='error'   ?'⚠ GPS unavailable':'📍 Show My Location (GPS)'}
+             gpsStatus==='error'   ?'⚠ GPS unavailable':'📍 Show My Location'}
           </button>
         </div>
 
         {/* Floor filter */}
         <div style={{ padding:'7px 12px', borderBottom:'1px solid var(--border)', display:'flex', gap:4, flexWrap:'wrap' }}>
           {floors.map(f => (
-            <button key={f} onClick={() => setFilterFloor(f)} style={{ padding:'3px 9px', borderRadius:20, border:'1px solid var(--border)', fontSize:'0.71rem', background: filterFloor===f?'var(--esic-blue)':'var(--surface-2)', color: filterFloor===f?'#fff':'var(--text-muted)', fontWeight: filterFloor===f?700:400, cursor:'pointer' }}>{f}</button>
+            <button key={f} onClick={() => setFilterFloor(f)} style={{ padding:'4px 10px', borderRadius:20, border:'1px solid var(--border)', fontSize:'0.72rem', background: filterFloor===f?'var(--esic-blue)':'var(--surface-2)', color: filterFloor===f?'#fff':'var(--text-muted)', fontWeight: filterFloor===f?700:400, cursor:'pointer' }}>{f}</button>
           ))}
         </div>
 
         {/* Layer toggles */}
         <div style={{ padding:'7px 12px', borderBottom:'1px solid var(--border)', display:'flex', gap:16 }}>
           {[['🚌 Buggies',showBuggies,setShowBuggies],['🛑 Stops',showStops,setShowStops]].map(([l,s,set]) => (
-            <label key={l} style={{ display:'flex', alignItems:'center', gap:6, fontSize:'0.76rem', cursor:'pointer', userSelect:'none' }}>
+            <label key={l} style={{ display:'flex', alignItems:'center', gap:6, fontSize:'0.78rem', cursor:'pointer', userSelect:'none' }}>
               <input type="checkbox" checked={s} onChange={e=>set(e.target.checked)} style={{ accentColor:'var(--esic-blue)' }} />
               {l}
             </label>
           ))}
         </div>
 
-        {/* Selected dept card */}
+        {/* Selected dept */}
         {selected && !pickFor && (
           <div style={{ margin:'8px 12px', background:'var(--primary-pale)', border:'1px solid #BFDBFE', borderRadius:8, padding:'10px 12px' }}>
             <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start' }}>
               <div>
                 <div style={{ fontWeight:800, fontSize:'0.88rem', color:'var(--esic-blue)' }}>{selected.name}</div>
-                <div style={{ fontSize:'0.72rem', color:'var(--text-muted)', marginTop:2 }}>{selected.floor} Floor &nbsp;·&nbsp; {selected.category}</div>
+                <div style={{ fontSize:'0.72rem', color:'var(--text-muted)', marginTop:2 }}>{selected.floor} · {selected.category}</div>
               </div>
               <button onClick={()=>setSelected(null)} style={{ background:'none', border:'none', color:'var(--text-muted)', cursor:'pointer', fontSize:14 }}>✕</button>
             </div>
             <div style={{ display:'flex', gap:6, marginTop:8 }}>
-              <button onClick={()=>{setFromDept(selected);setSelected(null);}} style={{ flex:1, padding:'5px 7px', background:'#DCFCE7', border:'1px solid #BBF7D0', borderRadius:5, fontSize:'0.72rem', color:'#15803D', fontWeight:700, cursor:'pointer' }}>📍 Set Start</button>
-              <button onClick={()=>{setToDept(selected);setSelected(null);}} style={{ flex:1, padding:'5px 7px', background:'#FEF3C7', border:'1px solid #FDE68A', borderRadius:5, fontSize:'0.72rem', color:'#92400E', fontWeight:700, cursor:'pointer' }}>🎯 Set Destination</button>
+              <button onClick={()=>{setFromDept(selected);setSelected(null);}} style={{ flex:1, padding:'6px', background:'#DCFCE7', border:'1px solid #BBF7D0', borderRadius:5, fontSize:'0.75rem', color:'#15803D', fontWeight:700, cursor:'pointer' }}>📍 Set Start</button>
+              <button onClick={()=>{setToDept(selected);setSelected(null);}} style={{ flex:1, padding:'6px', background:'#FEF3C7', border:'1px solid #FDE68A', borderRadius:5, fontSize:'0.75rem', color:'#92400E', fontWeight:700, cursor:'pointer' }}>🎯 Set Dest</button>
             </div>
           </div>
         )}
 
-        {/* Dept list */}
-        <div style={{ flex:1, overflowY:'auto' }}>
-          <div style={{ padding:'5px 12px 2px', fontSize:'0.66rem', fontWeight:800, color:'var(--text-muted)', textTransform:'uppercase', letterSpacing:'.07em' }}>
-            {depts.length} locations
+        {/* Dept list — desktop only */}
+        {!isMobile && (
+          <div style={{ flex:1, overflowY:'auto' }}>
+            <div style={{ padding:'5px 12px 2px', fontSize:'0.66rem', fontWeight:800, color:'var(--text-muted)', textTransform:'uppercase', letterSpacing:'.07em' }}>
+              {depts.length} locations
+            </div>
+            {depts.map(d => (
+              <button key={d.code} onClick={() => selectDept(d)} style={{
+                display:'flex', alignItems:'center', gap:8, width:'100%', padding:'7px 12px',
+                background: selected?.code===d.code||fromDept?.code===d.code||toDept?.code===d.code?'var(--primary-pale)':'transparent',
+                border:'none', borderBottom:'1px solid var(--border)',
+                borderLeft: selected?.code===d.code?'3px solid var(--esic-blue)':fromDept?.code===d.code?'3px solid #15803D':toDept?.code===d.code?'3px solid #B45309':'3px solid transparent',
+                cursor:'pointer', textAlign:'left',
+              }}>
+                <span style={{ width:8, height:8, borderRadius:'50%', background:CAT_COLOR[d.category]||'#888', flexShrink:0 }} />
+                <div style={{ minWidth:0 }}>
+                  <div style={{ fontSize:'0.8rem', fontWeight:600, whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }}>{d.name}</div>
+                  <div style={{ fontSize:'0.68rem', color:'var(--text-muted)' }}>{d.floor} · {d.category}</div>
+                </div>
+              </button>
+            ))}
           </div>
-          {depts.map(d => (
-            <button key={d.code} onClick={() => selectDept(d)} style={{
-              display:'flex', alignItems:'center', gap:8, width:'100%', padding:'7px 12px',
-              background: selected?.code===d.code||fromDept?.code===d.code||toDept?.code===d.code?'var(--primary-pale)':'transparent',
-              border:'none', borderBottom:'1px solid var(--border)',
-              borderLeft: selected?.code===d.code?'3px solid var(--esic-blue)':fromDept?.code===d.code?'3px solid #15803D':toDept?.code===d.code?'3px solid #B45309':'3px solid transparent',
-              cursor:'pointer', textAlign:'left',
-            }}>
-              <span style={{ width:8, height:8, borderRadius:'50%', background:CAT_COLOR[d.category]||'#888', flexShrink:0 }} />
-              <div style={{ minWidth:0 }}>
-                <div style={{ fontSize:'0.8rem', fontWeight:600, whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }}>{d.name}</div>
-                <div style={{ fontSize:'0.68rem', color:'var(--text-muted)' }}>{d.floor} · {d.category}</div>
-              </div>
-            </button>
-          ))}
-        </div>
+        )}
+
+        {/* Mobile dept list */}
+        {isMobile && (
+          <div style={{ padding:'8px 12px' }}>
+            <div style={{ fontSize:'0.68rem', fontWeight:800, color:'var(--text-muted)', textTransform:'uppercase', marginBottom:6 }}>{depts.length} Locations</div>
+            <div style={{ display:'flex', flexWrap:'wrap', gap:6 }}>
+              {depts.map(d => (
+                <button key={d.code} onClick={() => { selectDept(d); setPanelOpen(false); }} style={{
+                  padding:'5px 10px', borderRadius:20, border:`1px solid ${CAT_COLOR[d.category]||'#E2E8F0'}30`,
+                  background: selected?.code===d.code?'var(--primary-pale)':'var(--surface-2)',
+                  fontSize:'0.76rem', fontWeight:600, cursor:'pointer',
+                  color: selected?.code===d.code?'var(--esic-blue)':'var(--text-secondary)',
+                }}>
+                  {d.name}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+          </div>
+        )}
       </aside>
 
       {/* ═══ MAP ══════════════════════════════════════════════════════════════ */}
-      <div style={{ flex:1, position:'relative' }}>
+      <div style={{ flex:1, position:'relative', height: isMobile ? '55vh' : '100%' }}>
         <MapContainer
           center={CAMPUS_CENTER} zoom={17} minZoom={16} maxZoom={20}
           maxBounds={[[17.3195,76.8680],[17.3300,76.8768]]}

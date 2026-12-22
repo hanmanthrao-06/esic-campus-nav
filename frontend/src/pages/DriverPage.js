@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import api from '../services/api';
 import useAuth from '../store/auth';
+import useIsMobile from '../hooks/useIsMobile';
 
 const STATUS_OPTS = ['idle','en_route','charging','maintenance','offline'];
 const STATUS_STYLE = {
@@ -101,6 +102,7 @@ export default function DriverPage() {
   const [scanning,setScanning] = useState(false);
   const [scanned, setScanned]  = useState(null);
   const wsRef = useRef(null);
+  const isMobile = useIsMobile();
 
   useEffect(() => {
     api.get('/buggy/live').then(r => {
@@ -151,11 +153,11 @@ export default function DriverPage() {
   const st = STATUS_STYLE[buggy?.status] || STATUS_STYLE.offline;
 
   return (
-    <div style={{ maxWidth:1100, margin:'0 auto', padding:'1.5rem 1.5rem 2rem' }}>
+    <div style={{ maxWidth:1100, margin:'0 auto', padding: isMobile ? '1rem 0.75rem 2rem' : '1.5rem 1.5rem 2rem' }}>
       {scanning && <QRScanner onResult={d => { setScanning(false); setScanned(d); }} onClose={() => setScanning(false)} />}
 
       {/* Page header */}
-      <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:'1.5rem', paddingBottom:'1rem', borderBottom:'1px solid var(--border)' }}>
+      <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:'1.25rem', paddingBottom:'0.9rem', borderBottom:'1px solid var(--border)', flexWrap:'wrap', gap:10 }}>
         <div>
           <div style={{ fontSize:'0.72rem', color:'var(--text-muted)', fontWeight:600, textTransform:'uppercase', letterSpacing:'.08em', marginBottom:4 }}>Driver Portal</div>
           <h1 style={{ fontWeight:800, fontSize:'1.5rem' }}>Driver Dashboard</h1>
@@ -195,7 +197,7 @@ export default function DriverPage() {
         </div>
       )}
 
-      <div style={{ display:'grid', gridTemplateColumns:'1fr 400px', gap:'1.25rem' }}>
+      <div style={{ display:'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 400px', gap:'1.25rem' }}>
 
         {/* LEFT */}
         <div style={{ display:'flex', flexDirection:'column', gap:'1.25rem' }}>
@@ -212,7 +214,7 @@ export default function DriverPage() {
                   <Kv label="Battery"  val={`${buggy.battery_pct}%`} />
                   <Kv label="Seats"    val={`${buggy.available_seats}/${buggy.total_seats}`} />
                 </div>
-                <div style={{ display:'grid', gridTemplateColumns:'repeat(3,1fr)', gap:10, marginBottom:14 }}>
+                <div style={{ display:'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(3,1fr)', gap:10, marginBottom:14 }}>
                   <div>
                     <label style={lbl}>Update Status</label>
                     <select value={status} onChange={e => setStatus(e.target.value)} style={sel}>

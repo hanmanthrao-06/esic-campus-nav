@@ -152,4 +152,4 @@ export default function LoginPage() {
 
 function Req() { return <span style={{ color: '#B91C1C' }}>*</span>; }
 const lbl = { display: 'block', fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 5 };
-const inp = { width: '100%', padding: '10px 12px', border: '1.5px solid var(--border)', borderRadius: 'var(--r-sm)', fontSize: '0.88rem', outline: 'none', background: 'var(--surface-2)', color: 'var(--text-primary)', transition: 'border .15s' };
+const inp = { width: '100%', padding: '10px 12px', border: '1.5px solid var(--border)', borderRadius: 'var(--r-sm)', fontSize: '16px', outline: 'none', background: 'var(--surface-2)', color: 'var(--text-primary)', transition: 'border .15s' };

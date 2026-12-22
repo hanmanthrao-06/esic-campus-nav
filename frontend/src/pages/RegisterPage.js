@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import useAuth from '../store/auth';
+import useIsMobile from '../hooks/useIsMobile';
 
 export default function RegisterPage() {
   const [form, setForm] = useState({ name: '', email: '', phone: '', password: '', confirm: '', role: 'visitor' });
@@ -9,6 +10,7 @@ export default function RegisterPage() {
   const [loading, setLoading] = useState(false);
   const { login } = useAuth();
   const navigate  = useNavigate();
+  const isMobile  = useIsMobile();
 
   function f(k) { return e => setForm(p => ({ ...p, [k]: e.target.value })); }
 
@@ -48,7 +50,7 @@ export default function RegisterPage() {
             </div>
 
             <form onSubmit={submit} style={{ padding: '24px' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginBottom: 14 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 14, marginBottom: 14 }}>
                 <div style={{ gridColumn: '1/-1' }}>
                   <label style={lbl}>Full Name <Req /></label>
                   <input value={form.name} onChange={f('name')} placeholder="As per official records" required style={inp} />
@@ -73,7 +75,7 @@ export default function RegisterPage() {
 
               <div style={{ marginBottom: 18 }}>
                 <label style={lbl}>Registering as <Req /></label>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 8 }}>
                   {[['visitor','Visitor / Guest'],['patient','Patient']].map(([val, label]) => (
                     <label key={val} style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '10px 12px', border: `1.5px solid ${form.role === val ? 'var(--esic-blue)' : 'var(--border)'}`, borderRadius: 'var(--r-sm)', cursor: 'pointer', background: form.role === val ? 'var(--primary-pale)' : '#fff' }}>
                       <input type="radio" value={val} checked={form.role === val} onChange={f('role')} style={{ accentColor: 'var(--esic-blue)' }} />
@@ -103,4 +105,5 @@ export default function RegisterPage() {
 
 function Req() { return <span style={{ color: '#B91C1C' }}>*</span>; }
 const lbl = { display: 'block', fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 5 };
-const inp = { width: '100%', padding: '10px 12px', border: '1.5px solid var(--border)', borderRadius: 'var(--r-sm)', fontSize: '0.88rem', outline: 'none', background: 'var(--surface-2)' };
+const inp = { width: '100%', padding: '10px 12px', border: '1.5px solid var(--border)', borderRadius: 'var(--r-sm)', fontSize: '16px', outline: 'none', background: 'var(--surface-2)' };
+
