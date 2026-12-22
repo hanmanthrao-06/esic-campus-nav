@@ -1,133 +1,249 @@
 // ================================================================
-// ESIC Campus Kalaburagi — GPS-CONFIRMED Coordinates
+// ESIC Medical College, Hospital & PGIMSR — Kalaburagi
+// Campus Map & Building Directory — 2D Campus Map
 //
-// ANCHOR POINT (OSM verified):
-//   ESIC Hospital, Kalaburagi node: 17.3212626°N, 76.8717394°E
-//   Address: Sedam Road, Rajapura, Kalaburagi 585106
+// CONFIRMED COORDINATES from campus map image:
+//   Reference point: 17°19'15.3"N, 76°52'22.2"E
+//   = 17.32092°N, 76.87283°E
 //
-// Satellite image analysis:
-//   The satellite photo shows the campus north of Sedam Road.
-//   Blood Bank pin in image → bottom-centre-right of campus
-//   Campus spans ~600m N-S, ~550m E-W
+// Campus scale from map: 0–200m shown
+// Campus bounds derived by proportional mapping from the
+// official 2D Campus Directory Map image
 //
-//   Image SW (Sedam Rd + west edge): ~17.3210°N, 76.8698°E
-//   Image NE (north of campus):      ~17.3285°N, 76.8755°E
+// Map image pixel layout (1024×768 approx):
+//   Top-left  (NW) ≈ 17.3252°N, 76.8695°E
+//   Top-right (NE) ≈ 17.3252°N, 76.8760°E
+//   Bot-left  (SW) ≈ 17.3195°N, 76.8695°E
+//   Bot-right (SE) ≈ 17.3195°N, 76.8760°E
+//   Campus width  ≈ 650m E-W
+//   Campus height ≈ 630m N-S
 //
-// Building positions derived by:
-//   1. ESIC Hospital node confirmed at 17.3212, 76.8717
-//   2. Blood Bank (red pin, image bottom-right) ≈ 17.3225, 76.8730
-//   3. Auditorium (circular, left-centre) ≈ 17.3252, 76.8705
-//   4. Medical College (bottom-left icon) ≈ 17.3230, 76.8702
-//   5. Residential blocks (top of image) ≈ 17.3270–17.3280
-//   6. Sports ground (top-right) ≈ 17.3272, 76.8740
+// E-Buggy stops = numbered circles on the map (amenity markers)
 // ================================================================
 
 export const CAMPUS_BOUNDS = [
-  [17.3210, 76.8695],   // SW — just below Sedam Road west
-  [17.3285, 76.8758],   // NE — top of residential blocks
+  [17.3195, 76.8695],   // SW
+  [17.3253, 76.8762],   // NE
 ];
 
-export const CAMPUS_CENTER = [17.3248, 76.8725];
+export const CAMPUS_CENTER = [17.3224, 76.8728];
 
 export const CAT_COLOR = {
-  emergency: '#EF4444',
-  icu:       '#8B5CF6',
-  opd:       '#3B82F6',
-  surgery:   '#F59E0B',
-  lab:       '#14B8A6',
-  ward:      '#22C55E',
-  admin:     '#0EA5E9',
-  amenity:   '#F97316',
-  college:   '#6366F1',
-  sports:    '#84CC16',
-  residential: '#94A3B8',
+  hospital:    '#E53935',
+  college:     '#1565C0',
+  hostel:      '#EF8C00',
+  admin:       '#6A1B9A',
+  sports:      '#2E7D32',
+  amenity:     '#00838F',
+  blood_bank:  '#B71C1C',
+  dental:      '#AD1457',
+  rehab:       '#00695C',
+  skills_lab:  '#37474F',
 };
 
-// ── DEPARTMENTS ─────────────────────────────────────────────────
-// Hospital main building is around 17.3220–17.3235, 76.8715–76.8732
-// (just north of Sedam Road where OSM placed the hospital node)
+// ── NUMBERED BUILDINGS (from campus map 1-17) ───────────────────
+// Positions derived from proportional pixel mapping of the
+// official campus directory map image
 export const CAMPUS_DEPARTMENTS = [
-  // ── HOSPITAL MAIN BUILDING (confirmed OSM: 17.3212, 76.8717) ──
-  { code:'RECEPTION',    name:'Reception',              floor:'Ground',   category:'admin',     lat:17.3220, lng:76.8718 },
-  { code:'EMERGENCY',    name:'Emergency',              floor:'Ground',   category:'emergency', lat:17.3215, lng:76.8722 },
-  { code:'NICU',         name:'NICU',                   floor:'Ground',   category:'icu',       lat:17.3218, lng:76.8715 },
-  { code:'ONCOLOGY_GF',  name:'Oncology',               floor:'Ground',   category:'ward',      lat:17.3222, lng:76.8713 },
-  { code:'REHAB',        name:'Rehabilitation',         floor:'Ground',   category:'ward',      lat:17.3224, lng:76.8716 },
-  { code:'BIRTHING',     name:'Birthing Suite',         floor:'Ground',   category:'ward',      lat:17.3216, lng:76.8726 },
-  { code:'INPAT_DIAG',   name:'In-Patient Diagnostics', floor:'Ground',   category:'lab',       lat:17.3222, lng:76.8724 },
-  { code:'OPD_CLINIC1',  name:'OPD Clinic 1',           floor:'Ground',   category:'opd',       lat:17.3214, lng:76.8728 },
-  { code:'OPD_CLINIC2',  name:'OPD Clinic 2',           floor:'Ground',   category:'opd',       lat:17.3213, lng:76.8732 },
-  // ── FIRST FLOOR ──────────────────────────────────────────────
-  { code:'SURGERY',      name:'Surgery / OT',           floor:'First',    category:'surgery',   lat:17.3221, lng:76.8720 },
-  { code:'SURGICAL_ICU', name:'Surgical ICU',           floor:'First',    category:'icu',       lat:17.3223, lng:76.8726 },
-  { code:'ANTE_PARTUM',  name:'Ante Partum',            floor:'First',    category:'ward',      lat:17.3217, lng:76.8714 },
-  { code:'OPD_CLINIC3',  name:'OPD Clinic 3',           floor:'First',    category:'opd',       lat:17.3212, lng:76.8734 },
-  { code:'GI_UROLOGY',   name:'GI & Urology',           floor:'First',    category:'ward',      lat:17.3225, lng:76.8730 },
-  // ── BASEMENT ─────────────────────────────────────────────────
-  { code:'FOOD_COURT',   name:'Food Court',             floor:'Basement', category:'amenity',   lat:17.3219, lng:76.8719 },
-  { code:'OPD_DIAG',     name:'OPD Diagnostics',        floor:'Basement', category:'lab',       lat:17.3220, lng:76.8722 },
-  { code:'OPD_LAB',      name:'OPD Lab',                floor:'Basement', category:'lab',       lat:17.3221, lng:76.8724 },
-  // ── OTHER CAMPUS BUILDINGS ────────────────────────────────────
-  // Blood Bank: visible as red pin in satellite image, bottom-centre-right
-  { code:'BLOOD_BANK',   name:'Blood Bank',             floor:'Campus',   category:'lab',       lat:17.3225, lng:76.8730 },
-  // Medical College: bottom-left of campus (OSM icon position)
-  { code:'MED_COL',      name:'Medical College & PGIMSR', floor:'Campus', category:'college',  lat:17.3233, lng:76.8703 },
-  // Auditorium: circular building, left-centre of image
-  { code:'AUDITORIUM',   name:'International Auditorium', floor:'Campus', category:'amenity',  lat:17.3252, lng:76.8706 },
-  // Residential blocks: top of image
-  { code:'RES_A',        name:'Residential Block A',    floor:'Campus',   category:'residential', lat:17.3272, lng:76.8700 },
-  { code:'RES_B',        name:'Residential Block B',    floor:'Campus',   category:'residential', lat:17.3275, lng:76.8718 },
-  { code:'RES_C',        name:'Residential Block C',    floor:'Campus',   category:'residential', lat:17.3273, lng:76.8738 },
-  // Sports ground: top-right
-  { code:'SPORTS',       name:'Sports Ground',          floor:'Campus',   category:'sports',    lat:17.3270, lng:76.8743 },
+  // ── HEALTHCARE / HOSPITAL ──────────────────────────────────────
+  {
+    code: 'HOSP_OPD', num: 2,
+    name: 'Main Hospital & OPD',
+    short: 'Main Hospital',
+    floor: 'Ground', category: 'hospital',
+    lat: 17.3210, lng: 76.8738,
+    desc: 'General Hospital — Outpatient, Inpatient, Emergency, ICU, Surgery'
+  },
+  {
+    code: 'BLOOD_BANK', num: 3,
+    name: 'ESIC Blood Bank',
+    short: 'Blood Bank',
+    floor: 'Ground', category: 'blood_bank',
+    lat: 17.3218, lng: 76.8738,
+    desc: 'Blood Bank Unit — Transfusion & Donation Services'
+  },
+  {
+    code: 'DENTAL', num: 4,
+    name: 'Dental & Nursing College',
+    short: 'Dental Block',
+    floor: 'Ground', category: 'dental',
+    lat: 17.3214, lng: 76.8752,
+    desc: 'Dental & Nursing College Block — Clinical Training'
+  },
+
+  // ── ACADEMIC ───────────────────────────────────────────────────
+  {
+    code: 'MED_COL', num: 1,
+    name: 'ESIC Medical College & PGIMSR',
+    short: 'Medical College',
+    floor: 'Ground', category: 'college',
+    lat: 17.3207, lng: 76.8720,
+    desc: 'College Block — MBBS, MD/MS & Postgraduate Programmes'
+  },
+  {
+    code: 'ADMIN', num: 6,
+    name: 'Academic / Administration Block',
+    short: 'Admin Block',
+    floor: 'Ground', category: 'admin',
+    lat: 17.3218, lng: 76.8703,
+    desc: 'Administration, Faculty Offices, Academic Block'
+  },
+  {
+    code: 'RESEARCH', num: 12,
+    name: 'Academic Research Block',
+    short: 'Research Block',
+    floor: 'Ground', category: 'college',
+    lat: 17.3230, lng: 76.8720,
+    desc: 'Research Block — Laboratories, Seminar Halls'
+  },
+  {
+    code: 'SKILLS_LAB', num: 17,
+    name: 'Clinical Skills & Simulation Lab',
+    short: 'Skills Lab',
+    floor: 'Ground', category: 'skills_lab',
+    lat: 17.3207, lng: 76.8752,
+    desc: 'Clinical Skills Centre — Simulation Mannequins, Procedural Training'
+  },
+
+  // ── AMENITIES ──────────────────────────────────────────────────
+  {
+    code: 'AUDITORIUM', num: 5,
+    name: 'ESIC International Auditorium',
+    short: 'Auditorium',
+    floor: 'Ground', category: 'amenity',
+    lat: 17.3222, lng: 76.8716,
+    desc: 'Main Auditorium — Conferences, Convocations, Events'
+  },
+  {
+    code: 'REHAB', num: 16,
+    name: 'Physiotherapy & Rehab Centre',
+    short: 'Physio Centre',
+    floor: 'Ground', category: 'rehab',
+    lat: 17.3218, lng: 76.8700,
+    desc: 'Physiotherapy & Rehabilitation Centre'
+  },
+  {
+    code: 'SPORTS', num: 15,
+    name: 'Sports Ground & Court',
+    short: 'Sports Ground',
+    floor: 'Campus', category: 'sports',
+    lat: 17.3242, lng: 76.8730,
+    desc: 'Sports Ground, Tennis Courts, Athletic Track'
+  },
+
+  // ── HOSTELS / RESIDENTIAL ──────────────────────────────────────
+  {
+    code: 'GIRLS_HOSTEL', num: 7,
+    name: 'Girls Hostel',
+    short: 'Girls Hostel',
+    floor: 'Campus', category: 'hostel',
+    lat: 17.3242, lng: 76.8752,
+    desc: 'Girls Hostel Block — Student Accommodation'
+  },
+  {
+    code: 'STAFF_PG', num: 8,
+    name: 'Staff Quarters / PG Resident Blocks',
+    short: 'PG Quarters',
+    floor: 'Campus', category: 'hostel',
+    lat: 17.3248, lng: 76.8700,
+    desc: 'Staff Quarters & Postgraduate Resident Accommodation'
+  },
+  {
+    code: 'BOYS_HOSTEL', num: 9,
+    name: 'Boys Hostel',
+    short: 'Boys Hostel',
+    floor: 'Campus', category: 'hostel',
+    lat: 17.3236, lng: 76.8700,
+    desc: 'Boys Hostel Block — Student Accommodation'
+  },
+  {
+    code: 'STAFF_BOYS', num: 10,
+    name: 'Staff Quarters / Boys Hostel',
+    short: 'Staff Quarters',
+    floor: 'Campus', category: 'hostel',
+    lat: 17.3230, lng: 76.8700,
+    desc: 'Staff Residential Quarters'
+  },
+  {
+    code: 'STAFF_QTR', num: 11,
+    name: 'Staff Quarters / Boys Hostel (South)',
+    short: 'Staff Qtr S',
+    floor: 'Campus', category: 'hostel',
+    lat: 17.3222, lng: 76.8700,
+    desc: 'Staff Housing — South Block'
+  },
 ];
 
-// ── E-BUGGY STOPS on campus roads ───────────────────────────────
+// ── E-BUGGY STOPS ───────────────────────────────────────────────
+// Positioned at numbered circles / key junctions from the map
 export const CAMPUS_STOPS = [
-  { code:'BS01', name:'Main Gate (South)',   lat:17.3212, lng:76.8718 }, // On Sedam Road
-  { code:'BS02', name:'Hospital Entrance',  lat:17.3220, lng:76.8718 },
-  { code:'BS03', name:'Emergency',          lat:17.3215, lng:76.8723 },
-  { code:'BS04', name:'OPD Block',          lat:17.3214, lng:76.8730 },
-  { code:'BS05', name:'Medical College',    lat:17.3233, lng:76.8706 },
-  { code:'BS06', name:'Auditorium',         lat:17.3252, lng:76.8707 },
-  { code:'BS07', name:'Blood Bank',         lat:17.3225, lng:76.8730 },
-  { code:'BS08', name:'Residential A',      lat:17.3272, lng:76.8701 },
-  { code:'BS09', name:'Residential B',      lat:17.3275, lng:76.8720 },
-  { code:'BS10', name:'Residential C',      lat:17.3273, lng:76.8739 },
-  { code:'BS11', name:'Sports Ground',      lat:17.3270, lng:76.8743 },
+  { code:'BS01', name:'Main Gate South',          lat:17.3198, lng:76.8728, num:1 },
+  { code:'BS02', name:'Medical College Entrance',  lat:17.3207, lng:76.8720, num:2 },
+  { code:'BS03', name:'Main Hospital / OPD',       lat:17.3210, lng:76.8738, num:3 },
+  { code:'BS04', name:'Blood Bank',                lat:17.3218, lng:76.8738, num:4 },
+  { code:'BS05', name:'Auditorium',                lat:17.3222, lng:76.8716, num:5 },
+  { code:'BS06', name:'Admin Block',               lat:17.3218, lng:76.8703, num:6 },
+  { code:'BS07', name:'Girls Hostel',              lat:17.3242, lng:76.8752, num:7 },
+  { code:'BS08', name:'PG Staff Quarters',         lat:17.3248, lng:76.8700, num:8 },
+  { code:'BS09', name:'Boys Hostel North',         lat:17.3236, lng:76.8700, num:9 },
+  { code:'BS10', name:'Staff Quarters',            lat:17.3230, lng:76.8700, num:10 },
+  { code:'BS11', name:'Sports Ground',             lat:17.3242, lng:76.8730, num:11 },
+  { code:'BS12', name:'Dental & Nursing',          lat:17.3214, lng:76.8752, num:12 },
+  { code:'BS13', name:'Clinical Skills Lab',       lat:17.3207, lng:76.8752, num:13 },
+  { code:'BS14', name:'Physio & Rehab Centre',     lat:17.3218, lng:76.8700, num:14 },
 ];
 
-// ── CAMPUS ROADS (traced from satellite image) ───────────────────
+// ── CAMPUS ROADS (traced from campus map image) ─────────────────
+// All main internal roads visible in the directory map
 export const CAMPUS_ROADS = [
-  // Sedam Road (east-west, bottom of campus — primary road)
-  [[17.3212,76.8695],[17.3212,76.8718],[17.3212,76.8740],[17.3212,76.8758]],
-  // Main N-S campus road (vertical spine)
-  [[17.3212,76.8718],[17.3225,76.8718],[17.3240,76.8718],[17.3255,76.8718],[17.3275,76.8718]],
-  // Upper E-W road
-  [[17.3272,76.8698],[17.3272,76.8718],[17.3272,76.8738],[17.3272,76.8752]],
-  // Mid E-W road
-  [[17.3250,76.8698],[17.3250,76.8718],[17.3250,76.8738],[17.3250,76.8752]],
-  // West perimeter
-  [[17.3212,76.8698],[17.3230,76.8698],[17.3250,76.8698],[17.3272,76.8698]],
-  // East perimeter
-  [[17.3212,76.8752],[17.3230,76.8752],[17.3250,76.8752],[17.3272,76.8752]],
-  // Hospital internal paths
-  [[17.3220,76.8718],[17.3220,76.8726],[17.3215,76.8723]],
-  // Medical college connector
-  [[17.3233,76.8706],[17.3233,76.8718]],
-  // Auditorium connector
-  [[17.3252,76.8706],[17.3252,76.8718]],
+  // === PERIMETER / RING ROAD ===
+  // South boundary (bottom road along campus edge)
+  [[17.3198,76.8695],[17.3198,76.8720],[17.3198,76.8740],[17.3198,76.8762]],
+  // North boundary
+  [[17.3252,76.8695],[17.3252,76.8720],[17.3252,76.8740],[17.3252,76.8762]],
+  // West boundary
+  [[17.3198,76.8695],[17.3215,76.8695],[17.3235,76.8695],[17.3252,76.8695]],
+  // East boundary
+  [[17.3198,76.8762],[17.3215,76.8762],[17.3235,76.8762],[17.3252,76.8762]],
+
+  // === MAIN INTERNAL ROADS ===
+  // Central N-S road (main spine through campus centre)
+  [[17.3198,76.8728],[17.3207,76.8728],[17.3220,76.8728],[17.3235,76.8728],[17.3252,76.8728]],
+  // East N-S road (between hospital and dental blocks)
+  [[17.3198,76.8748],[17.3210,76.8748],[17.3225,76.8748],[17.3240,76.8748],[17.3252,76.8748]],
+  // West N-S road (behind academic / admin blocks)
+  [[17.3198,76.8706],[17.3210,76.8706],[17.3225,76.8706],[17.3240,76.8706],[17.3252,76.8706]],
+
+  // E-W road: upper cross (connects north blocks)
+  [[17.3243,76.8695],[17.3243,76.8706],[17.3243,76.8716],[17.3243,76.8728],[17.3243,76.8748],[17.3243,76.8762]],
+  // E-W road: middle cross (connects auditorium area)
+  [[17.3222,76.8695],[17.3222,76.8706],[17.3222,76.8716],[17.3222,76.8728],[17.3222,76.8748],[17.3222,76.8762]],
+  // E-W road: lower cross (connects hospital / college)
+  [[17.3207,76.8695],[17.3207,76.8706],[17.3207,76.8716],[17.3207,76.8728],[17.3207,76.8748],[17.3207,76.8762]],
+
+  // === INTERNAL CONNECTORS ===
+  // Hospital courtyard loop
+  [[17.3207,76.8728],[17.3210,76.8732],[17.3212,76.8738],[17.3210,76.8744],[17.3207,76.8748]],
+  // Medical college internal path
+  [[17.3203,76.8720],[17.3207,76.8720],[17.3210,76.8720],[17.3212,76.8724]],
+  // Auditorium access road
+  [[17.3222,76.8706],[17.3222,76.8712],[17.3222,76.8716]],
+  // Blood bank spur
+  [[17.3222,76.8728],[17.3220,76.8734],[17.3218,76.8738]],
 ];
 
-// ── ROUTE WAYPOINTS between stops ───────────────────────────────
+// ── ROUTE PATHS between stops ───────────────────────────────────
 export const CAMPUS_ROUTES = {
-  'BS01:BS02': [[17.3212,76.8718],[17.3220,76.8718]],
-  'BS02:BS03': [[17.3220,76.8718],[17.3220,76.8720],[17.3215,76.8723]],
-  'BS02:BS04': [[17.3220,76.8718],[17.3215,76.8718],[17.3214,76.8730]],
-  'BS01:BS05': [[17.3212,76.8718],[17.3220,76.8718],[17.3233,76.8718],[17.3233,76.8706]],
-  'BS01:BS06': [[17.3212,76.8718],[17.3220,76.8718],[17.3250,76.8718],[17.3252,76.8706]],
-  'BS02:BS07': [[17.3220,76.8718],[17.3222,76.8726],[17.3225,76.8730]],
-  'BS05:BS06': [[17.3233,76.8706],[17.3233,76.8718],[17.3250,76.8718],[17.3252,76.8706]],
-  'BS06:BS08': [[17.3252,76.8706],[17.3252,76.8698],[17.3272,76.8698],[17.3272,76.8700]],
-  'BS09:BS10': [[17.3275,76.8718],[17.3273,76.8738]],
+  // Route A: Main Loop
+  'BS01:BS02': [[17.3198,76.8728],[17.3207,76.8728],[17.3207,76.8720]],
+  'BS02:BS03': [[17.3207,76.8720],[17.3207,76.8728],[17.3210,76.8732],[17.3210,76.8738]],
+  'BS03:BS04': [[17.3210,76.8738],[17.3215,76.8738],[17.3218,76.8738]],
+  'BS03:BS12': [[17.3210,76.8738],[17.3210,76.8748],[17.3214,76.8752]],
+  'BS02:BS05': [[17.3207,76.8720],[17.3207,76.8716],[17.3215,76.8716],[17.3222,76.8716]],
+  'BS05:BS06': [[17.3222,76.8716],[17.3222,76.8706],[17.3218,76.8703]],
+  'BS06:BS09': [[17.3218,76.8703],[17.3222,76.8700],[17.3230,76.8700],[17.3236,76.8700]],
+  'BS09:BS08': [[17.3236,76.8700],[17.3243,76.8700],[17.3248,76.8700]],
+  'BS08:BS11': [[17.3248,76.8700],[17.3243,76.8706],[17.3243,76.8716],[17.3243,76.8728],[17.3243,76.8730],[17.3242,76.8730]],
+  'BS11:BS07': [[17.3242,76.8730],[17.3243,76.8740],[17.3243,76.8748],[17.3242,76.8752]],
+  'BS01:BS14': [[17.3198,76.8706],[17.3207,76.8706],[17.3218,76.8706],[17.3218,76.8700]],
 };

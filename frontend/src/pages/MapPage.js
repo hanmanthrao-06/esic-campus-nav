@@ -33,24 +33,33 @@ function pinIcon(color, size=24, hl=false) {
   });
 }
 
+function numberedStopIcon(num) {
+  return L.divIcon({
+    html: `<div style="
+      width:28px;height:28px;border-radius:50%;
+      background:#0057B7;border:2.5px solid #fff;
+      display:flex;align-items:center;justify-content:center;
+      font-size:11px;font-weight:800;color:#fff;
+      box-shadow:0 2px 8px rgba(0,0,80,.5);
+      font-family:Inter,sans-serif;
+    ">${num}</div>`,
+    className: '', iconSize:[28,28], iconAnchor:[14,14],
+  });
+}
+
 function userIcon() {
   return L.divIcon({
-    html: `<div style="width:18px;height:18px;border-radius:50%;background:#1E56A0;border:3px solid #fff;box-shadow:0 0 0 3px rgba(30,86,160,.4);"></div>`,
-    className: '', iconSize:[18,18], iconAnchor:[9,9],
+    html: `<div style="width:16px;height:16px;border-radius:50%;background:#1565C0;border:3px solid #fff;box-shadow:0 0 0 4px rgba(21,101,192,.35);"></div>`,
+    className: '', iconSize:[16,16], iconAnchor:[8,8],
   });
 }
 
 function buggyIcon(color) {
   return L.divIcon({
-    html: `<div style="width:30px;height:30px;border-radius:50%;background:${color};border:2.5px solid #fff;display:flex;align-items:center;justify-content:center;font-size:14px;box-shadow:0 2px 8px rgba(0,0,0,.35);">🚌</div>`,
-    className: '', iconSize:[30,30], iconAnchor:[15,15],
-  });
-}
-
-function stopIcon() {
-  return L.divIcon({
-    html: `<div style="width:22px;height:22px;border-radius:50%;background:#1A3C6E;border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:11px;box-shadow:0 1px 5px rgba(0,0,0,.4);">🛑</div>`,
-    className: '', iconSize:[22,22], iconAnchor:[11,11],
+    html: `<div style="width:32px;height:32px;border-radius:50%;background:${color};border:3px solid #fff;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(0,0,0,.4);">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="#fff"><path d="M18 18.5a1.5 1.5 0 100-3 1.5 1.5 0 000 3zm-12 0a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM3 5h13l3 5 1 1v3h-2.5A2.5 2.5 0 0115 16.5h-6A2.5 2.5 0 016.5 14H4V8H3V5z"/></svg>
+    </div>`,
+    className: '', iconSize:[32,32], iconAnchor:[16,16],
   });
 }
 
@@ -192,7 +201,6 @@ export default function MapPage() {
   const floors = ['All','Ground','First','Basement','Campus'];
   const depts  = CAMPUS_DEPARTMENTS.filter(d => filterFloor === 'All' || d.floor === filterFloor);
   const buggyColor = { idle:'#15803D', en_route:'#1D4ED8', charging:'#B45309', maintenance:'#DC2626', offline:'#6B7280' };
-  const stopI  = stopIcon();
 
   return (
     <div style={{ display:'flex', flexDirection: isMobile ? 'column' : 'row', height: isMobile ? 'auto' : 'calc(100vh - 115px)' }}>
@@ -421,11 +429,11 @@ export default function MapPage() {
       <div style={{ flex:1, position:'relative', height: isMobile ? '55vh' : '100%' }}>
         <MapContainer
           center={CAMPUS_CENTER} zoom={17} minZoom={16} maxZoom={20}
-          maxBounds={[[17.3195,76.8680],[17.3300,76.8768]]}
+          maxBounds={[[17.3185,76.8680],[17.3265,76.8775]]}
           maxBoundsViscosity={1.0}
           style={{ height:'100%', width:'100%', background:'#1A2435' }}
         >
-          <ImageOverlay url="/campus-satellite.jpg" bounds={CAMPUS_BOUNDS} opacity={1} zIndex={1} />
+          <ImageOverlay url="/campus-map.jpg" bounds={CAMPUS_BOUNDS} opacity={1} zIndex={1} />
           {flyTo && <FlyTo pos={flyTo} zoom={flyZoom} />}
 
           {/* Roads */}
@@ -457,11 +465,11 @@ export default function MapPage() {
             );
           })}
 
-          {/* Buggy stops */}
+          {/* Buggy stops — numbered matching campus map */}
           {showStops && CAMPUS_STOPS.map(s => (
-            <Marker key={s.code} position={[s.lat,s.lng]} icon={stopI}>
-              <Tooltip permanent direction="bottom" offset={[0,10]} className="tt-normal" opacity={1}>
-                🛑 {s.name}
+            <Marker key={s.code} position={[s.lat,s.lng]} icon={numberedStopIcon(s.num)} zIndexOffset={500}>
+              <Tooltip permanent direction="bottom" offset={[0,13]} className="tt-normal" opacity={1}>
+                {s.num}. {s.name}
               </Tooltip>
             </Marker>
           ))}
