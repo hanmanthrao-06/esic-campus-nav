@@ -194,7 +194,7 @@ export default function MapPage() {
   const [search,     setSearch]     = useState('');
   const [results,    setResults]    = useState([]);
   const [showStops,  setShowStops]  = useState(true);
-  const [panelOpen,  setPanelOpen]  = useState(false);
+  const [panelOpen,  setPanelOpen]  = useState(true);
   const [scale,      setScale]      = useState(1);
   const [offset,     setOffset]     = useState({ x: 0, y: 0 });
   const [dragging,   setDragging]   = useState(false);
@@ -464,7 +464,7 @@ export default function MapPage() {
                     points={toSVGPoints(routePts)}
                     fill="none"
                     stroke="#1565C0"
-                    strokeWidth="0.4"
+                    strokeWidth="3"
                     strokeDasharray="1.2 0.6"
                     strokeLinecap="round"
                     strokeLinejoin="round"
@@ -474,11 +474,11 @@ export default function MapPage() {
                   {/* Start/end dots */}
                   {fromB && (() => {
                     const [px, py] = toSVGPoints([[fromB.px, fromB.py]])[0].split(',').map(Number);
-                    return <circle cx={px} cy={py} r="0.8" fill="#2E7D32" stroke="#fff" strokeWidth="0.25" vectorEffect="non-scaling-stroke" />;
+                    return <circle cx={px} cy={py} r="1.5" fill="#2E7D32" stroke="#fff" strokeWidth="0.25" vectorEffect="non-scaling-stroke" />;
                   })()}
                   {toB && (() => {
                     const [px, py] = toSVGPoints([[toB.px, toB.py]])[0].split(',').map(Number);
-                    return <circle cx={px} cy={py} r="0.8" fill="#C62828" stroke="#fff" strokeWidth="0.25" vectorEffect="non-scaling-stroke" />;
+                    return <circle cx={px} cy={py} r="1.5" fill="#C62828" stroke="#fff" strokeWidth="0.25" vectorEffect="non-scaling-stroke" />;
                   })()}
                 </>
               )}
@@ -499,9 +499,9 @@ export default function MapPage() {
                     onClick={() => selectBuilding(b)}
                     title={`${b.num}. ${b.name}`}
                     style={{
-                      width: 50, height: 50, borderRadius: '50%',
+                      width: 70, height: 70, borderRadius: '50%',
                       background: 'transparent',
-                      border: hl ? `4px solid ${isFrom ? '#2E7D32' : isTo ? '#C62828' : '#1565C0'}` : 'none',
+                      border: hl ? `5px solid ${isFrom ? '#2E7D32' : isTo ? '#C62828' : '#1565C0'}` : 'none',
                       cursor: 'pointer', outline: 'none', padding: 0,
                       boxShadow: hl ? `0 0 0 6px ${isFrom ? 'rgba(46,125,50,.2)' : isTo ? 'rgba(198,40,40,.2)' : 'rgba(21,101,192,.2)'}` : 'none',
                       transition: 'all .2s',
