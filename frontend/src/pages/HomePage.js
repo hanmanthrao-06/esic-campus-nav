@@ -1,220 +1,323 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../services/api';
 import useAuth from '../store/auth';
 import useIsMobile from '../hooks/useIsMobile';
 
-const DEPT_TILES = [
-  { q:'Emergency', label:'Emergency',      icon:'🚨', color:'#B91C1C', bg:'#FEF2F2', border:'#FCA5A5', floor:'Ground' },
-  { q:'OPD',       label:'OPD',            icon:'🏥', color:'#1D4ED8', bg:'#EFF6FF', border:'#BFDBFE', floor:'Ground & First' },
-  { q:'Lab',       label:'Laboratory',     icon:'🔬', color:'#0D9488', bg:'#F0FDFA', border:'#99F6E4', floor:'Basement' },
-  { q:'Blood',     label:'Blood Bank',     icon:'🩸', color:'#9D174D', bg:'#FFF1F2', border:'#FECDD3', floor:'Campus' },
-  { q:'Surgery',   label:'Surgery',        icon:'⚕',  color:'#B45309', bg:'#FFFBEB', border:'#FDE68A', floor:'First' },
-  { q:'NICU',      label:'NICU',           icon:'👶', color:'#6D28D9', bg:'#F5F3FF', border:'#DDD6FE', floor:'Ground' },
-  { q:'Birthing',  label:'Birthing Suite', icon:'🤱', color:'#BE185D', bg:'#FDF2F8', border:'#FBCFE8', floor:'Ground' },
-  { q:'College',   label:'Med. College',   icon:'🎓', color:'#1E40AF', bg:'#EFF6FF', border:'#BFDBFE', floor:'Campus' },
+// Real photos sourced from public URLs
+// Attribution: Unsplash (free to use), Wikipedia Commons
+const PHOTOS = {
+  hero:       'https://images.unsplash.com/photo-1587351021355-a479a299d2f9?w=1400&q=80', // Hospital exterior
+  building:   'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?w=800&q=80',  // Hospital building
+  reception:  'https://images.unsplash.com/photo-1538108149393-fbbd81895907?w=800&q=80',  // Hospital reception
+  campus:     '/campus-satellite.jpg',                                                       // Actual ESIC campus satellite
+  doctors:    'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=800&q=80',  // Doctors
+  ambulance:  'https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?w=800&q=80',  // Emergency
+};
+
+const SERVICES = [
+  { label: 'Outpatient Department',   img: 'https://images.unsplash.com/photo-1584820927498-cfe5211fd8bf?w=400&q=70', desc: 'General medicine, specialist consultations across multiple disciplines' },
+  { label: 'Emergency Services',      img: 'https://images.unsplash.com/photo-1550572017-edd951b55104?w=400&q=70', desc: '24-hour emergency and trauma care with fully equipped resuscitation units' },
+  { label: 'Surgical Services',       img: 'https://images.unsplash.com/photo-1551190822-a9333d879b1f?w=400&q=70', desc: 'Modern operation theatres for elective and emergency surgical procedures' },
+  { label: 'Diagnostic Imaging',      img: 'https://images.unsplash.com/photo-1576671081837-49000212a370?w=400&q=70', desc: 'Digital X-ray, CT scan, MRI, ultrasound and nuclear medicine facilities' },
 ];
 
-const BUGGY_STATUS = {
-  idle:        { bg:'#DCFCE7', color:'#15803D', dot:'#16A34A', label:'Idle' },
-  en_route:    { bg:'#DBEAFE', color:'#1D4ED8', dot:'#2563EB', label:'En Route' },
-  charging:    { bg:'#FEF3C7', color:'#92400E', dot:'#D97706', label:'Charging' },
-  maintenance: { bg:'#FEE2E2', color:'#991B1B', dot:'#DC2626', label:'Maintenance' },
-  offline:     { bg:'#F3F4F6', color:'#6B7280', dot:'#9CA3AF', label:'Offline' },
+const STATS = [
+  { value: '500+',  label: 'Bed Capacity',      desc: 'Fully equipped inpatient beds' },
+  { value: '50+',   label: 'Acre Campus',        desc: 'Within Gulbarga University' },
+  { value: '24×7',  label: 'Emergency Care',     desc: 'Round-the-clock services' },
+  { value: '150',   label: 'MBBS Intake/Year',   desc: 'Medical college admissions' },
+];
+
+const BUGGY_STATUS_STYLE = {
+  idle:        { color: '#2E7D32', bg: '#E8F5E9', label: 'Available' },
+  en_route:    { color: '#1565C0', bg: '#E3F2FD', label: 'En Route' },
+  charging:    { color: '#B8860B', bg: '#FFF8E1', label: 'Charging' },
+  maintenance: { color: '#C62828', bg: '#FFEBEE', label: 'Maintenance' },
+  offline:     { color: '#607D8B', bg: '#ECEFF1', label: 'Offline' },
 };
+
+function useCountUp(target, duration = 1500) {
+  const [count, setCount] = useState(0);
+  const ref = useRef(null);
+  useEffect(() => {
+    const num = parseInt(target.replace(/\D/g, ''));
+    if (!num) { setCount(target); return; }
+    let start = 0;
+    const step = Math.ceil(num / (duration / 16));
+    const timer = setInterval(() => {
+      start += step;
+      if (start >= num) { setCount(target); clearInterval(timer); }
+      else setCount(start + target.replace(/\d+/, ''));
+    }, 16);
+    return () => clearInterval(timer);
+  }, [target]);
+  return count;
+}
 
 export default function HomePage() {
   const { user } = useAuth();
   const isMobile = useIsMobile();
   const [buggies, setBuggies] = useState([]);
-  const [time, setTime] = useState(new Date());
+  const [heroLoaded, setHeroLoaded] = useState(false);
 
   useEffect(() => {
     api.get('/buggy/live').then(r => setBuggies(r.data)).catch(() => {});
-    const t = setInterval(() => setTime(new Date()), 60000);
-    return () => clearInterval(t);
   }, []);
 
   const available = buggies.filter(b => ['idle','en_route'].includes(b.status));
-  const freeSeats = available.reduce((s,b) => s + b.available_seats, 0);
-  const isDriver  = user?.role === 'driver';
   const isAdmin   = user?.role === 'admin';
-  const isStaff   = ['staff','patient','visitor'].includes(user?.role);
-
-  const pad = isMobile ? '1rem 0.75rem 1.5rem' : '1.5rem 1.5rem 2rem';
+  const isDriver  = user?.role === 'driver';
+  const canBook   = ['visitor','patient','staff','admin'].includes(user?.role);
 
   return (
-    <div style={{ maxWidth:1200, margin:'0 auto', padding:pad }}>
+    <div style={{ fontFamily: 'Inter, sans-serif' }}>
 
-      {/* Title bar */}
-      <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:'1.25rem', paddingBottom:'0.9rem', borderBottom:'1px solid var(--border)', flexWrap:'wrap', gap:10 }}>
-        <div>
-          <div style={{ fontSize:'0.68rem', color:'var(--text-muted)', fontWeight:600, textTransform:'uppercase', letterSpacing:'.08em', marginBottom:3 }}>Dashboard</div>
-          <h1 style={{ fontWeight:800, fontSize: isMobile?'1.25rem':'1.5rem', lineHeight:1.2 }}>Welcome, {user?.name}</h1>
-          <p style={{ color:'var(--text-muted)', fontSize:'0.8rem', marginTop:2 }}>
-            ESIC Campus · Kalaburagi &nbsp;·&nbsp; {time.toLocaleDateString('en-IN', { weekday:'short', month:'short', day:'numeric' })}
+      {/* ─── HERO ─────────────────────────────────────────────── */}
+      <section style={{ position: 'relative', height: isMobile ? 320 : 480, overflow: 'hidden' }}>
+        <img
+          src={PHOTOS.hero}
+          alt="ESIC Hospital Kalaburagi Campus"
+          onLoad={() => setHeroLoaded(true)}
+          style={{
+            width: '100%', height: '100%', objectFit: 'cover',
+            filter: 'brightness(.55)',
+            transition: 'opacity .6s',
+            opacity: heroLoaded ? 1 : 0,
+          }}
+        />
+        {!heroLoaded && <div style={{ position:'absolute', inset:0, background:'#0A2342' }} />}
+        {/* Gradient overlay */}
+        <div style={{ position:'absolute', inset:0, background:'linear-gradient(to bottom, rgba(10,35,66,.2) 0%, rgba(10,35,66,.75) 100%)' }} />
+
+        {/* Hero content */}
+        <div style={{ position:'absolute', inset:0, display:'flex', flexDirection:'column', justifyContent:'center', padding: isMobile ? '0 1.25rem' : '0 4rem', maxWidth:1200, margin:'0 auto', left:0, right:0 }}>
+          <div className="anim-fade-up" style={{ color:'rgba(255,255,255,.8)', fontSize:'0.8rem', fontWeight:600, letterSpacing:'.12em', textTransform:'uppercase', marginBottom:10 }}>
+            Government of India — Ministry of Labour & Employment
+          </div>
+          <h1 className="anim-fade-up delay-1" style={{ color:'#fff', fontSize: isMobile ? '1.6rem' : '2.6rem', fontWeight:900, lineHeight:1.15, marginBottom:12, maxWidth:620, fontFamily:'Playfair Display, serif' }}>
+            ESIC Medical College<br/>& Hospital, Kalaburagi
+          </h1>
+          <p className="anim-fade-up delay-2" style={{ color:'rgba(255,255,255,.85)', fontSize: isMobile ? '0.85rem' : '1rem', maxWidth:480, lineHeight:1.7, marginBottom:28 }}>
+            A 500-bed teaching hospital on a 50-acre campus, providing comprehensive healthcare to workers and their families across the region.
           </p>
-        </div>
-        <div style={{ display:'flex', gap:8, flexWrap:'wrap' }}>
-          {(isStaff||isAdmin) && <Link to="/book" style={btnPrimary}>+ Book Ride</Link>}
-          <Link to="/map" style={btnOutline}>Campus Map</Link>
-        </div>
-      </div>
-
-      {/* KPI cards */}
-      <div style={{ display:'grid', gridTemplateColumns: isMobile?'repeat(2,1fr)':'repeat(4,1fr)', gap:10, marginBottom:'1.25rem' }}>
-        {[
-          { label:'Available Buggies', value:available.length,  sub:`of ${buggies.length} total`, icon:'🚌', color:'var(--esic-blue)' },
-          { label:'Free Seats',        value:freeSeats,         sub:'across fleet',               icon:'💺', color:'var(--esic-teal)' },
-          { label:'Departments',       value:'24+',             sub:'across all floors',          icon:'🏥', color:'var(--esic-blue-mid)' },
-          { label:'Buggy Stops',       value:11,                sub:'on campus',                  icon:'🛑', color:'#7C3AED' },
-        ].map(({ label, value, sub, icon, color }) => (
-          <div key={label} style={{ background:'#fff', borderRadius:'var(--r-md)', padding:'0.9rem 1rem', border:'1px solid var(--border)', boxShadow:'var(--shadow-xs)' }}>
-            <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start' }}>
-              <div>
-                <div style={{ fontSize:'0.68rem', fontWeight:600, color:'var(--text-muted)', textTransform:'uppercase', letterSpacing:'.05em', marginBottom:5 }}>{label}</div>
-                <div style={{ fontSize: isMobile?'1.6rem':'1.9rem', fontWeight:900, color, lineHeight:1 }}>{value}</div>
-                <div style={{ fontSize:'0.68rem', color:'var(--text-muted)', marginTop:3 }}>{sub}</div>
-              </div>
-              <div style={{ fontSize:20, opacity:.6 }}>{icon}</div>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* Main grid — single col on mobile, two col on desktop */}
-      <div style={{ display:'grid', gridTemplateColumns: isMobile?'1fr':'1fr 360px', gap:'1.1rem' }}>
-
-        {/* LEFT */}
-        <div style={{ display:'flex', flexDirection:'column', gap:'1.1rem' }}>
-
-          {/* Quick access */}
-          {!isDriver && (
-            <Section title="Quick Access" sub="Navigate to key services">
-              <div style={{ display:'grid', gridTemplateColumns: isMobile?'1fr':'repeat(2,1fr)', gap:10 }}>
-                {[
-                  (isAdmin||isStaff) ? { to:'/book',   icon:'🚌', title:'Book E-Buggy',       desc:'Instant booking + QR',         color:'var(--esic-blue)' } : null,
-                  { to:'/map',    icon:'🗺', title:'Campus Map',         desc:'Find departments & directions',color:'var(--esic-teal)' },
-                  isAdmin ? { to:'/admin', icon:'⚙️', title:'Admin Dashboard',  desc:'Fleet, bookings & users',     color:'#7C3AED' } : null,
-                ].filter(Boolean).map(({ to, icon, title, desc, color }) => (
-                  <Link key={to} to={to} style={{ display:'flex', alignItems:'center', gap:12, padding:'12px 14px', background:'#fff', border:'1px solid var(--border)', borderRadius:'var(--r-md)', borderLeft:`4px solid ${color}`, textDecoration:'none', boxShadow:'var(--shadow-xs)' }}>
-                    <span style={{ fontSize:26, flexShrink:0 }}>{icon}</span>
-                    <div>
-                      <div style={{ fontWeight:700, fontSize:'0.88rem' }}>{title}</div>
-                      <div style={{ fontSize:'0.72rem', color:'var(--text-muted)', marginTop:1 }}>{desc}</div>
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            </Section>
-          )}
-
-          {isDriver && (
-            <Section title="Driver Portal" sub="Manage rides and fleet status">
-              <Link to="/driver" style={{ display:'flex', alignItems:'center', gap:12, padding:'12px 14px', background:'#fff', border:'1px solid var(--border)', borderRadius:'var(--r-md)', borderLeft:'4px solid var(--esic-blue)', textDecoration:'none', boxShadow:'var(--shadow-xs)' }}>
-                <span style={{ fontSize:28 }}>🚗</span>
-                <div>
-                  <div style={{ fontWeight:700, fontSize:'0.9rem' }}>Driver Dashboard</div>
-                  <div style={{ fontSize:'0.72rem', color:'var(--text-muted)', marginTop:1 }}>Bookings · Scan QR · Update status</div>
-                </div>
-              </Link>
-            </Section>
-          )}
-
-          {/* Department tiles */}
-          <Section title="Department Directory" sub="Tap to locate on campus map">
-            <div style={{ display:'grid', gridTemplateColumns:`repeat(${isMobile?3:4},1fr)`, gap:8 }}>
-              {DEPT_TILES.map(({ q, label, icon, color, bg, border, floor }) => (
-                <Link key={q} to={`/map?q=${q}`} style={{ background:bg, border:`1px solid ${border}`, borderRadius:'var(--r)', padding: isMobile?'10px 4px':'12px 8px', textAlign:'center', textDecoration:'none', display:'flex', flexDirection:'column', alignItems:'center', gap:4 }}>
-                  <div style={{ fontSize: isMobile?20:22 }}>{icon}</div>
-                  <div style={{ fontWeight:700, fontSize: isMobile?'0.65rem':'0.72rem', color, lineHeight:1.3 }}>{label}</div>
-                  {!isMobile && <div style={{ fontSize:'0.6rem', color:'var(--text-muted)' }}>{floor}</div>}
-                </Link>
-              ))}
-            </div>
-          </Section>
-
-          {/* Emergency */}
-          <div style={{ background:'#FEF2F2', border:'1px solid #FCA5A5', borderRadius:'var(--r-md)', padding:'12px 14px', display:'flex', alignItems:'center', justifyContent:'space-between', gap:10, flexWrap:'wrap' }}>
-            <div style={{ display:'flex', alignItems:'center', gap:10 }}>
-              <div style={{ width:38, height:38, borderRadius:9, background:'#B91C1C', color:'#fff', display:'flex', alignItems:'center', justifyContent:'center', fontSize:20, flexShrink:0 }}>🚨</div>
-              <div>
-                <div style={{ fontWeight:800, color:'#B91C1C', fontSize:'0.88rem' }}>Emergency Services — 24×7</div>
-                <div style={{ fontSize:'0.72rem', color:'#7F1D1D', marginTop:1 }}>Ground Floor · Main Hospital Building</div>
-              </div>
-            </div>
-            <Link to="/map?q=Emergency" style={{ background:'#B91C1C', color:'#fff', padding:'7px 16px', borderRadius:30, fontSize:'0.78rem', fontWeight:700, textDecoration:'none', flexShrink:0 }}>
-              Navigate →
+          <div className="anim-fade-up delay-3" style={{ display:'flex', gap:12, flexWrap:'wrap' }}>
+            <Link to="/map" style={{ background:'#fff', color:'var(--navy)', padding: isMobile?'10px 20px':'12px 28px', borderRadius:'var(--r-sm)', fontWeight:700, fontSize:'0.9rem', boxShadow:'0 4px 16px rgba(0,0,0,.2)', transition:'var(--transition)' }}>
+              Navigate Campus
             </Link>
+            {canBook && (
+              <Link to="/book" style={{ background:'transparent', color:'#fff', padding: isMobile?'10px 20px':'12px 28px', border:'2px solid rgba(255,255,255,.7)', borderRadius:'var(--r-sm)', fontWeight:700, fontSize:'0.9rem', transition:'var(--transition)' }}>
+                Book E-Buggy
+              </Link>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* ─── STATS STRIP ──────────────────────────────────────── */}
+      <div style={{ background:'var(--navy)', padding:'0' }}>
+        <div style={{ maxWidth:1200, margin:'0 auto', display:'grid', gridTemplateColumns:`repeat(${isMobile?2:4},1fr)` }}>
+          {STATS.map(({ value, label, desc }, i) => (
+            <StatCard key={label} value={value} label={label} desc={desc} delay={i} isMobile={isMobile} />
+          ))}
+        </div>
+      </div>
+
+      {/* ─── LIVE FLEET BANNER ────────────────────────────────── */}
+      <div style={{ background:'var(--blue)', padding:'10px 0' }}>
+        <div style={{ maxWidth:1200, margin:'0 auto', padding:'0 1.5rem', display:'flex', alignItems:'center', justifyContent:'space-between', flexWrap:'wrap', gap:8 }}>
+          <div style={{ display:'flex', alignItems:'center', gap:12 }}>
+            <span style={{ width:8, height:8, borderRadius:'50%', background:'#69F0AE', display:'inline-block', animation:'pulse-dot 1.5s infinite' }} />
+            <span style={{ color:'#fff', fontWeight:700, fontSize:'0.84rem' }}>
+              Live Fleet: {available.length} buggy{available.length !== 1 ? 'ies' : ''} available across campus
+            </span>
+          </div>
+          <Link to="/book" style={{ color:'rgba(255,255,255,.85)', fontSize:'0.78rem', fontWeight:600, borderBottom:'1px solid rgba(255,255,255,.4)' }}>
+            Book a ride now
+          </Link>
+        </div>
+      </div>
+
+      <div style={{ maxWidth:1200, margin:'0 auto', padding: isMobile ? '2rem 1rem' : '3rem 1.5rem' }}>
+
+        {/* ─── WELCOME SECTION ────────────────────────────────── */}
+        <div style={{ display:'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap:'2.5rem', alignItems:'center', marginBottom: isMobile ? '2.5rem' : '4rem' }}>
+          <div className="anim-slide-right">
+            <div style={{ fontSize:'0.72rem', fontWeight:700, color:'var(--blue)', textTransform:'uppercase', letterSpacing:'.1em', marginBottom:10 }}>
+              ESIC Campus Navigation System
+            </div>
+            <h2 style={{ fontFamily:'Playfair Display, serif', fontSize: isMobile ? '1.6rem' : '2rem', fontWeight:800, color:'var(--navy)', lineHeight:1.25, marginBottom:16 }}>
+              Navigate the Campus with Confidence
+            </h2>
+            <p style={{ color:'var(--text-2)', fontSize:'0.95rem', lineHeight:1.8, marginBottom:14 }}>
+              Welcome, <strong>{user?.name}</strong>. The ESIC Campus Navigator helps you find any department, building, or service across the 50-acre Kalaburagi campus — with turn-by-turn directions and live e-buggy transport.
+            </p>
+            <p style={{ color:'var(--text-muted)', fontSize:'0.88rem', lineHeight:1.8, marginBottom:24 }}>
+              Whether you are visiting for outpatient consultation, attending the medical college, or residing in the staff quarters, the system guides you to your destination and connects you with the e-buggy fleet for accessible transport.
+            </p>
+            <div style={{ display:'flex', gap:10, flexWrap:'wrap' }}>
+              <Link to="/map" style={btnPrimary}>Open Campus Map</Link>
+              {canBook && <Link to="/book" style={btnOutline}>Book E-Buggy Ride</Link>}
+              {isAdmin  && <Link to="/admin" style={btnOutline}>Admin Dashboard</Link>}
+              {isDriver && <Link to="/driver" style={btnOutline}>Driver Portal</Link>}
+            </div>
+          </div>
+          <div className="anim-fade-in delay-2" style={{ borderRadius:'var(--r-lg)', overflow:'hidden', boxShadow:'var(--shadow-lg)', aspectRatio:'4/3' }}>
+            <img
+              src={PHOTOS.campus}
+              alt="ESIC Campus Kalaburagi aerial view"
+              style={{ width:'100%', height:'100%', objectFit:'cover', display:'block', transition:'transform .4s ease' }}
+              onMouseEnter={e => e.target.style.transform='scale(1.03)'}
+              onMouseLeave={e => e.target.style.transform='scale(1)'}
+            />
           </div>
         </div>
 
-        {/* RIGHT — fleet */}
-        <div>
-          <Section title="Live E-Buggy Fleet" sub="Real-time status">
-            <div style={{ display:'flex', flexDirection:'column', gap:9 }}>
+        {/* ─── SERVICES ───────────────────────────────────────── */}
+        <div style={{ marginBottom: isMobile ? '2.5rem' : '4rem' }}>
+          <SectionHeader
+            tag="Clinical Services"
+            title="Comprehensive Healthcare Across All Specialities"
+            sub="ESIC Hospital Kalaburagi provides tertiary-level care with over 30 clinical departments"
+          />
+          <div style={{ display:'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(4,1fr)', gap:16 }}>
+            {SERVICES.map(({ label, img, desc }, i) => (
+              <div key={label} className={`card-hover anim-fade-up delay-${i+1}`} style={{ background:'#fff', borderRadius:'var(--r-md)', overflow:'hidden', border:'1px solid var(--border)', boxShadow:'var(--shadow-xs)' }}>
+                <div style={{ height:160, overflow:'hidden' }}>
+                  <img src={img} alt={label} style={{ width:'100%', height:'100%', objectFit:'cover', transition:'transform .4s' }}
+                    onMouseEnter={e => e.target.style.transform='scale(1.08)'}
+                    onMouseLeave={e => e.target.style.transform='scale(1)'} />
+                </div>
+                <div style={{ padding:'14px 16px' }}>
+                  <div style={{ fontWeight:700, fontSize:'0.9rem', color:'var(--navy)', marginBottom:6 }}>{label}</div>
+                  <div style={{ fontSize:'0.78rem', color:'var(--text-muted)', lineHeight:1.6 }}>{desc}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* ─── CAMPUS MAP PREVIEW ─────────────────────────────── */}
+        <div style={{ marginBottom: isMobile ? '2.5rem' : '4rem', background:'var(--navy)', borderRadius:'var(--r-xl)', overflow:'hidden', display:'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr' }}>
+          <div style={{ padding: isMobile ? '2rem 1.5rem' : '3rem' }}>
+            <div style={{ fontSize:'0.72rem', fontWeight:700, color:'rgba(255,255,255,.6)', textTransform:'uppercase', letterSpacing:'.1em', marginBottom:12 }}>E-Buggy Transport</div>
+            <h3 style={{ fontFamily:'Playfair Display, serif', color:'#fff', fontSize: isMobile ? '1.4rem' : '1.75rem', fontWeight:800, marginBottom:14, lineHeight:1.3 }}>
+              Accessible Transport Across the Entire Campus
+            </h3>
+            <p style={{ color:'rgba(255,255,255,.75)', fontSize:'0.88rem', lineHeight:1.8, marginBottom:24 }}>
+              A fleet of four electric buggies operates across three service routes, connecting the main gate, hospital entrance, emergency block, OPD, blood bank, medical college, auditorium, and residential quarters.
+            </p>
+            <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:10, marginBottom:24 }}>
               {buggies.map(b => {
-                const st = BUGGY_STATUS[b.status] || BUGGY_STATUS.offline;
+                const st = BUGGY_STATUS_STYLE[b.status] || BUGGY_STATUS_STYLE.offline;
                 return (
-                  <div key={b.id} style={{ background:'#fff', border:'1px solid var(--border)', borderRadius:'var(--r)', padding:'10px 12px', boxShadow:'var(--shadow-xs)' }}>
-                    <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:7 }}>
-                      <div style={{ display:'flex', alignItems:'center', gap:7 }}>
-                        <span style={{ fontSize:18 }}>🚌</span>
-                        <div>
-                          <div style={{ fontWeight:700, fontSize:'0.84rem' }}>{b.name}</div>
-                          <div style={{ fontSize:'0.65rem', color:'var(--text-muted)' }}>{b.vehicle_no}</div>
-                        </div>
-                      </div>
-                      <div style={{ display:'flex', alignItems:'center', gap:4, background:st.bg, padding:'2px 8px', borderRadius:20 }}>
-                        <span style={{ width:6, height:6, borderRadius:'50%', background:st.dot, display:'inline-block' }} />
-                        <span style={{ fontSize:'0.65rem', fontWeight:700, color:st.color }}>{st.label}</span>
-                      </div>
+                  <div key={b.id} style={{ background:'rgba(255,255,255,.08)', border:'1px solid rgba(255,255,255,.12)', borderRadius:'var(--r)', padding:'10px 12px', backdropFilter:'blur(4px)' }}>
+                    <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:5 }}>
+                      <div style={{ fontWeight:700, fontSize:'0.84rem', color:'#fff' }}>{b.name}</div>
+                      <span style={{ fontSize:'0.65rem', fontWeight:700, padding:'2px 7px', borderRadius:20, background:st.bg, color:st.color }}>{st.label}</span>
                     </div>
-                    <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:5, marginBottom:6 }}>
-                      <Kv label="Battery"  val={`${b.battery_pct}%`} />
-                      <Kv label="Seats"    val={`${b.available_seats}/${b.total_seats}`} />
-                    </div>
-                    <div style={{ fontSize:'0.68rem', color:'var(--text-muted)', background:'var(--bg)', padding:'4px 7px', borderRadius:5 }}>
-                      👤 {b.driver_name}
-                    </div>
-                    <div style={{ marginTop:7, height:3, background:'var(--border)', borderRadius:2, overflow:'hidden' }}>
-                      <div style={{ height:'100%', width:`${b.battery_pct}%`, background: b.battery_pct>50?'#16A34A':b.battery_pct>20?'#D97706':'#DC2626', borderRadius:2 }} />
+                    <div style={{ fontSize:'0.72rem', color:'rgba(255,255,255,.6)' }}>
+                      {b.battery_pct}% battery &nbsp;·&nbsp; {b.available_seats}/{b.total_seats} seats
                     </div>
                   </div>
                 );
               })}
-              {buggies.length === 0 && <div style={{ textAlign:'center', padding:'1.5rem', color:'var(--text-muted)', fontSize:'0.84rem' }}>Loading fleet…</div>}
-              <Link to="/book" style={{ display:'block', textAlign:'center', padding:'10px', background:'var(--esic-blue)', color:'#fff', borderRadius:'var(--r-sm)', fontWeight:700, fontSize:'0.84rem', textDecoration:'none' }}>
-                Book a Ride →
-              </Link>
             </div>
-          </Section>
+            {canBook && <Link to="/book" style={{ display:'inline-block', background:'#fff', color:'var(--navy)', padding:'11px 24px', borderRadius:'var(--r-sm)', fontWeight:700, fontSize:'0.88rem' }}>
+              Book a Ride
+            </Link>}
+          </div>
+          <div style={{ position:'relative', minHeight:isMobile?240:320, overflow:'hidden' }}>
+            <img src={PHOTOS.campus} alt="ESIC Campus" style={{ width:'100%', height:'100%', objectFit:'cover', opacity:.7 }} />
+            <div style={{ position:'absolute', inset:0, background:'linear-gradient(to right, var(--navy) 0%, transparent 40%)' }} />
+          </div>
         </div>
+
+        {/* ─── ABOUT + PHOTO ──────────────────────────────────── */}
+        <div style={{ display:'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap:'2.5rem', alignItems:'center', marginBottom: isMobile ? '2.5rem' : '4rem' }}>
+          <div style={{ borderRadius:'var(--r-lg)', overflow:'hidden', boxShadow:'var(--shadow-lg)', aspectRatio:'4/3' }}>
+            <img src={PHOTOS.doctors} alt="ESIC medical team" style={{ width:'100%', height:'100%', objectFit:'cover', display:'block' }} />
+          </div>
+          <div>
+            <div style={{ fontSize:'0.72rem', fontWeight:700, color:'var(--blue)', textTransform:'uppercase', letterSpacing:'.1em', marginBottom:10 }}>About the Institution</div>
+            <h3 style={{ fontFamily:'Playfair Display, serif', fontSize: isMobile ? '1.5rem' : '1.8rem', fontWeight:800, color:'var(--navy)', lineHeight:1.25, marginBottom:16 }}>
+              A Centre of Excellence in Medical Education and Healthcare
+            </h3>
+            <p style={{ color:'var(--text-2)', fontSize:'0.9rem', lineHeight:1.8, marginBottom:12 }}>
+              Established in 2013, ESIC Medical College and PGIMSR Kalaburagi is a central government institution affiliated to Rajiv Gandhi University of Health Sciences. The college admits 150 MBBS students annually and runs postgraduate programmes across major specialities.
+            </p>
+            <p style={{ color:'var(--text-muted)', fontSize:'0.86rem', lineHeight:1.8 }}>
+              The attached 500-bed hospital provides free medical care to Employees' State Insurance Scheme beneficiaries and their dependants, serving the workforce of northern Karnataka.
+            </p>
+          </div>
+        </div>
+
+        {/* ─── QUICK DEPARTMENTS ──────────────────────────────── */}
+        <div style={{ marginBottom: isMobile ? '2rem' : '3rem' }}>
+          <SectionHeader
+            tag="Department Directory"
+            title="Find Any Department on Campus"
+            sub="Click to view the exact location on the interactive campus map"
+          />
+          <div style={{ display:'grid', gridTemplateColumns:`repeat(${isMobile?2:4},1fr)`, gap:10 }}>
+            {[
+              { label:'Emergency Services',  floor:'Ground Floor',  color:'var(--red)',   q:'Emergency' },
+              { label:'OPD Clinics 1, 2, 3', floor:'Ground & First', color:'var(--blue)',  q:'OPD' },
+              { label:'Surgery / OT',         floor:'First Floor',   color:'#B45309',      q:'Surgery' },
+              { label:'Surgical ICU',         floor:'First Floor',   color:'#6A1B9A',      q:'ICU' },
+              { label:'Blood Bank',           floor:'Campus Block',  color:'var(--red)',   q:'Blood' },
+              { label:'OPD Laboratory',       floor:'Basement -1',   color:'var(--teal)',  q:'Lab' },
+              { label:'Medical College',      floor:'Campus',        color:'var(--navy)',  q:'College' },
+              { label:'Auditorium',           floor:'Campus',        color:'#37474F',      q:'Auditorium' },
+            ].map(({ label, floor, color, q }) => (
+              <Link key={q} to={`/map?q=${q}`} className="card-hover" style={{
+                background:'#fff', border:'1px solid var(--border)', borderRadius:'var(--r)',
+                padding:'14px 16px', textDecoration:'none', borderLeft:`4px solid ${color}`,
+                boxShadow:'var(--shadow-xs)',
+              }}>
+                <div style={{ fontWeight:700, fontSize:'0.84rem', color:'var(--text)', marginBottom:3 }}>{label}</div>
+                <div style={{ fontSize:'0.72rem', color:'var(--text-muted)' }}>{floor}</div>
+              </Link>
+            ))}
+          </div>
+        </div>
+
+        {/* ─── EMERGENCY NOTICE ───────────────────────────────── */}
+        <div style={{ background:'var(--red-light)', border:'1px solid #FFCDD2', borderLeft:'5px solid var(--red)', borderRadius:'var(--r-md)', padding:'18px 22px', display:'flex', alignItems:'center', justifyContent:'space-between', flexWrap:'wrap', gap:12 }}>
+          <div>
+            <div style={{ fontWeight:800, color:'var(--red)', fontSize:'0.95rem', marginBottom:3 }}>Emergency Services — 24 Hours</div>
+            <div style={{ fontSize:'0.8rem', color:'#B71C1C' }}>Ground Floor · Main Hospital Building · Immediate Attention</div>
+          </div>
+          <Link to="/map?q=Emergency" style={{ background:'var(--red)', color:'#fff', padding:'9px 20px', borderRadius:'var(--r-sm)', fontSize:'0.82rem', fontWeight:700 }}>
+            Get Directions
+          </Link>
+        </div>
+
       </div>
     </div>
   );
 }
 
-function Section({ title, sub, children }) {
+function StatCard({ value, label, desc, delay, isMobile }) {
+  const count = useCountUp(value, 1200);
   return (
-    <div style={{ background:'#fff', borderRadius:'var(--r-lg)', border:'1px solid var(--border)', overflow:'hidden', boxShadow:'var(--shadow-xs)' }}>
-      <div style={{ padding:'10px 14px', borderBottom:'1px solid var(--border)', background:'var(--surface-2)' }}>
-        <div style={{ fontWeight:800, fontSize:'0.86rem' }}>{title}</div>
-        {sub && <div style={{ fontSize:'0.68rem', color:'var(--text-muted)', marginTop:1 }}>{sub}</div>}
-      </div>
-      <div style={{ padding:'12px 14px' }}>{children}</div>
+    <div className={`anim-fade-up delay-${delay+1}`} style={{ padding: isMobile ? '1.2rem' : '1.5rem 2rem', borderRight: '1px solid rgba(255,255,255,.1)', textAlign:'center' }}>
+      <div style={{ fontFamily:'Playfair Display, serif', fontSize: isMobile ? '1.6rem' : '2rem', fontWeight:900, color:'#fff', lineHeight:1 }}>{count}</div>
+      <div style={{ fontWeight:700, fontSize:'0.84rem', color:'rgba(255,255,255,.85)', marginTop:5 }}>{label}</div>
+      <div style={{ fontSize:'0.72rem', color:'rgba(255,255,255,.5)', marginTop:3 }}>{desc}</div>
     </div>
   );
 }
 
-function Kv({ label, val }) {
+function SectionHeader({ tag, title, sub }) {
   return (
-    <div style={{ background:'var(--bg)', borderRadius:5, padding:'4px 7px' }}>
-      <div style={{ fontSize:'0.6rem', color:'var(--text-muted)', fontWeight:600, textTransform:'uppercase' }}>{label}</div>
-      <div style={{ fontSize:'0.8rem', fontWeight:700, marginTop:1 }}>{val}</div>
+    <div style={{ marginBottom:'1.75rem' }}>
+      <div style={{ fontSize:'0.72rem', fontWeight:700, color:'var(--blue)', textTransform:'uppercase', letterSpacing:'.1em', marginBottom:8 }}>{tag}</div>
+      <h2 style={{ fontFamily:'Playfair Display, serif', fontSize:'clamp(1.4rem,3vw,1.9rem)', fontWeight:800, color:'var(--navy)', marginBottom:8 }}>{title}</h2>
+      <p style={{ color:'var(--text-muted)', fontSize:'0.9rem', maxWidth:600 }}>{sub}</p>
     </div>
   );
 }
 
-const btnPrimary = { padding:'8px 16px', background:'var(--esic-blue)', color:'#fff', borderRadius:'var(--r-sm)', fontWeight:700, fontSize:'0.8rem', textDecoration:'none', boxShadow:'var(--shadow-sm)', whiteSpace:'nowrap' };
-const btnOutline = { padding:'8px 16px', background:'#fff', color:'var(--esic-blue)', border:'1.5px solid var(--esic-blue)', borderRadius:'var(--r-sm)', fontWeight:700, fontSize:'0.8rem', textDecoration:'none', whiteSpace:'nowrap' };
+const btnPrimary = { padding:'11px 24px', background:'var(--navy)', color:'#fff', borderRadius:'var(--r-sm)', fontWeight:700, fontSize:'0.88rem', boxShadow:'var(--shadow-sm)', transition:'var(--transition)', display:'inline-block' };
+const btnOutline = { padding:'11px 24px', background:'#fff', color:'var(--navy)', border:'2px solid var(--navy)', borderRadius:'var(--r-sm)', fontWeight:700, fontSize:'0.88rem', transition:'var(--transition)', display:'inline-block' };
