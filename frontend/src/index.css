@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Playfair+Display:wght@700;800&display=swap');
+           @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Playfair+Display:wght@700;800&display=swap');
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -8,6 +8,16 @@
   --blue:        #1565C0;
   --blue-mid:    #1976D2;
   --blue-light:  #E3F2FD;
+
+  /* Aliases used by LoginPage / BookPage / DriverPage */
+  --esic-blue:     #0A2342;
+  --esic-gold:     #B8860B;
+  --esic-teal:     #00695C;
+  --primary-pale:  #E3F2FD;
+  --danger:        #C62828;
+  --danger-pale:   #FFEBEE;
+  --text-primary:  #0D1B2A;
+  --text-secondary:#37474F;
   --teal:        #00695C;
   --teal-light:  #E0F2F1;
   --gold:        #B8860B;
