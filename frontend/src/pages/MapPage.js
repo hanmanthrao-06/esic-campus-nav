@@ -22,6 +22,10 @@ import useIsMobile from '../hooks/useIsMobile';
 //   building → access_node → road_network → access_node → building
 // ================================================================
 
+// Image dimensions
+const IMG_W = 1536;
+const IMG_H = 1024;
+
 // Road grid constants
 const T  = 193;    // top road y
 const H1 = 265;    // horizontal road 1 y
