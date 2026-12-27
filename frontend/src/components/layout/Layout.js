@@ -25,7 +25,7 @@ export default function Layout() {
   const isMobile = useIsMobile();
   const [open, setOpen] = useState(false);
 
-  const links = NAV.filter(n => !n.roles || n.roles.includes(user?.role));
+  const links = NAV.filter(n => !n.roles || (user && n.roles.includes(user.role)));
   const rc = ROLE_COLOR[user?.role] || '#607D8B';
   const initials = user?.name?.split(' ').map(w => w[0]).join('').slice(0,2).toUpperCase() || 'U';
 
@@ -86,7 +86,12 @@ export default function Layout() {
           {/* User + Profile — desktop */}
           {!isMobile && (
             <div style={{ marginLeft:'auto', display:'flex', alignItems:'center', gap:10, flexShrink:0 }}>
-              <Link to="/profile" style={{ display:'flex', alignItems:'center', gap:9, padding:'4px 12px 4px 4px', borderRadius:30, border:'1px solid var(--border)', background:'var(--surface-2)', textDecoration:'none', transition:'var(--transition)' }}>
+              {!user && (
+                <Link to="/login" style={{ padding:'7px 15px', background:'var(--navy)', border:'none', borderRadius:'var(--r-sm)', fontWeight:600, fontSize:'0.76rem', color:'#fff', cursor:'pointer', textDecoration:'none' }}>
+                  Sign In
+                </Link>
+              )}
+              {user && <Link to="/profile" style={{ display:'flex', alignItems:'center', gap:9, padding:'4px 12px 4px 4px', borderRadius:30, border:'1px solid var(--border)', background:'var(--surface-2)', textDecoration:'none', transition:'var(--transition)' }}>
                 <div style={{ width:30, height:30, borderRadius:'50%', background:`linear-gradient(135deg,${rc},${rc}99)`, color:'#fff', display:'flex', alignItems:'center', justifyContent:'center', fontWeight:800, fontSize:'0.75rem' }}>
                   {initials}
                 </div>
@@ -94,10 +99,10 @@ export default function Layout() {
                   <div style={{ fontWeight:700, fontSize:'0.78rem', color:'var(--text)', maxWidth:110, whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }}>{user?.name}</div>
                   <div style={{ fontSize:'0.62rem', color:rc, fontWeight:700, textTransform:'capitalize' }}>{user?.role}</div>
                 </div>
-              </Link>
-              <button onClick={handleLogout} style={{ padding:'7px 15px', background:'transparent', border:'1.5px solid var(--border-dark)', borderRadius:'var(--r-sm)', fontWeight:600, fontSize:'0.76rem', color:'var(--text-2)', cursor:'pointer', whiteSpace:'nowrap', transition:'var(--transition)' }}>
+              </Link>}
+              {user && <button onClick={handleLogout} style={{ padding:'7px 15px', background:'transparent', border:'1.5px solid var(--border-dark)', borderRadius:'var(--r-sm)', fontWeight:600, fontSize:'0.76rem', color:'var(--text-2)', cursor:'pointer', whiteSpace:'nowrap', transition:'var(--transition)' }}>
                 Sign Out
-              </button>
+              </button>}
             </div>
           )}
 

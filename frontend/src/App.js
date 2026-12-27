@@ -25,9 +25,13 @@ export default function App() {
       <Route path="/login"    element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
 
+      {/* Public map — no login required */}
+      <Route path="/map" element={<Layout />}>
+        <Route index element={<MapPage />} />
+      </Route>
+
       <Route path="/" element={<Guard><Layout /></Guard>}>
         <Route index          element={<HomePage />} />
-        <Route path="map"     element={<MapPage />} />
         <Route path="book"    element={<BookPage />} />
         <Route path="profile" element={<ProfilePage />} />
         <Route path="driver"  element={<Guard roles={['driver','admin']}><DriverPage /></Guard>} />
